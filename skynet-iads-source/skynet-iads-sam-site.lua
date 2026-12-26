@@ -62,10 +62,6 @@ function SkynetIADSAbstractRadarElement:removeGoLiveConstraint(constraintName)
 	self.goLiveConstraints = constraints
 end
 
-function SkynetIADSAbstractRadarElement:getGoLiveConstraints()
-	return self.goLiveConstraints
-end
-
 function SkynetIADSSamSite:isDestroyed()
 	local isDestroyed = true
 	for i = 1, #self.launchers do
