@@ -129,27 +129,7 @@ samTypesDB['HQ-22'] = {
 	['can_engage_harm'] = true
 }	
 
-samTypesDB['THAAD'] = {
-	['type'] = 'complex',
-	['searchRadar'] = {
-		['CH_THAAD_ANTPY2'] = {
-		},
-	},
-	['misc'] = {
-		['CH_THAAD_TFCC'] = {
-			['required'] = true,
-		},
-	},
-	['launchers'] = {
-		['CH_THAAD_M1120'] = {
-		},
-	},
-	['name']  = {
-		['NATO'] = 'THAAD'
-	},
-	['harm_detection_chance'] = 98,
-	['can_engage_harm'] = true
-}	
+	
 
 --[[
 

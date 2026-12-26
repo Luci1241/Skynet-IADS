@@ -11,7 +11,6 @@ $outFile = Join-Path $rootDir "demo-missions\skynet-iads-compiled.lua"
 $sources = @(
     "$srcDir\skynet-iads-supported-types.lua",
     "$srcDir\highdigitsams\skynet-iads-high-digit-sams-suported-types.lua",
-    "$srcDir\sampack_s300\skynet-iads-sampack-s300-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-china-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-germany-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-russia-suported-types.lua",

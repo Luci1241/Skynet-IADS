@@ -272,6 +272,7 @@ samTypesDB = {
 		['name'] = {
 			['NATO'] = 'SA-19 Grison',
 		},
+		['fire_on_march'] = true
 	},		
 	['Osa'] = {
 		['type'] = 'single',
@@ -333,7 +334,8 @@ samTypesDB = {
 			['NATO'] = 'SA-15 Gauntlet',
 		},
 		['harm_detection_chance'] = 90,
-		['can_engage_harm'] = true
+		['can_engage_harm'] = true,
+		['fire_on_march'] = true
 		
 	},
 	['Gepard'] = {
@@ -418,7 +420,86 @@ samTypesDB = {
 		},
 		['harm_detection_chance'] = 10
 	},	
--- Start of RED EW radars:	
+	['CHAP_Tor-M2'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['CHAP_TorM2'] = {} },
+		['launchers'] = { ['CHAP_TorM2'] = {} },
+		['name'] = { ['NATO'] = 'SA-15 Gauntlet' },
+		['harm_detection_chance'] = 90,
+		['can_engage_harm'] = true,
+		['fire_on_march'] = true
+	},
+	['CHAP_Pantsir-S1'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['CHAP_PantsirS1'] = {} },
+		['launchers'] = { ['CHAP_PantsirS1'] = {} },
+		['name'] = { ['NATO'] = 'SA-22 Greyhound' },
+		['harm_detection_chance'] = 90,
+		['can_engage_harm'] = true,
+		['fire_on_march'] = true
+	},
+	['CHAP_IRIS-T_SLM'] = {
+		['type'] = 'complex',
+		['searchRadar'] = { ['CHAP_IRISTSLM_STR'] = { ['name'] = { ['NATO'] = 'IRIS-T SLM TRML-4D' } } },
+		['launchers'] = { ['CHAP_IRISTSLM_LN'] = {} },
+		['misc'] = { ['CHAP_IRISTSLM_CP'] = { ['required'] = true } },
+		['name'] = { ['NATO'] = 'IRIS-T SLM' },
+		['harm_detection_chance'] = 95,
+		['can_engage_harm'] = true
+	},
+	['CHAP_PGZ-09'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['CHAP_PGZ09'] = {} },
+		['launchers'] = { ['CHAP_PGZ09'] = {} },
+		['name'] = { ['NATO'] = 'PGZ-09' },
+		['harm_detection_chance'] = 30
+	},
+	['SON-9'] = {
+		['type'] = 'complex',
+		['searchRadar'] = { ['SON_9'] = { ['name'] = { ['NATO'] = 'Fire Can' } } },
+		['launchers'] = { ['KS-19'] = {}, ['S-60_Type59_Artillery'] = {} },
+		['name'] = { ['NATO'] = 'Fire Can' },
+		['harm_detection_chance'] = 15
+	},
+	['Chaparral'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M48 Chaparral'] = { ['trackingRadar'] = true } },
+		['launchers'] = { ['M48 Chaparral'] = {} },
+		['name'] = { ['NATO'] = 'Chaparral' },
+		['harm_detection_chance'] = 10
+	},
+	['Linebacker'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M6 Linebacker'] = {} },
+		['launchers'] = { ['M6 Linebacker'] = {} },
+		['name'] = { ['NATO'] = 'Linebacker' },
+		['harm_detection_chance'] = 20
+	},
+	['Vulcan'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M163 Vulcan'] = {} },
+		['launchers'] = { ['M163 Vulcan'] = {} },
+		['name'] = { ['NATO'] = 'Vulcan' },
+		['harm_detection_chance'] = 10
+	},
+	['Avenger'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M1097 Avenger'] = { ['trackingRadar'] = true } },
+		['launchers'] = { ['M1097 Avenger'] = {} },
+		['name'] = { ['NATO'] = 'Avenger' },
+		['harm_detection_chance'] = 10
+	},
+-- Start of RED EW radars:
+	['P-14 EWR'] = {
+		['type'] = 'ewr',
+		['searchRadar'] = { ['P14_SR'] = { ['name'] = { ['NATO'] = 'Tall King' } } },
+		['harm_detection_chance'] = 60
+	},
+	['Roland EWR'] = {
+		['type'] = 'ewr',
+		['searchRadar'] = { ['Roland Radar'] = { ['name'] = { ['NATO'] = 'Roland EWR' } } },
+		['harm_detection_chance'] = 60
+	},	
 	['1L13 EWR'] = {
 		['type'] = 'ewr',
 		['searchRadar'] = {

@@ -391,7 +391,7 @@ samTypesDB['S-300V4'] = {
 		['S-300V4 9A83M-2E ln'] = {},
 		['S-300V4 9A84M-2E ln'] = {},
 	},
-	['name'] = { ['NATO'] = 'SA-23B Antey-4000' },
+	['name'] = { ['NATO'] = 'SA-23 Antey-4000' },
 	['harm_detection_chance'] = 90,
 	['can_engage_harm'] = true
 }

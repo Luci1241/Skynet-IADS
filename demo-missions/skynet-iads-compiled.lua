@@ -1,4 +1,4 @@
-env.info("--- SKYNET VERSION: Luci1241-3.1.0-retribution | BUILD TIME: 26.12.2026 1838Z ---")
+env.info("--- SKYNET VERSION: Luci1241-3.1.0-retribution | BUILD TIME: 26.12.2026 1839Z ---")
 do
 --this file contains the required units per sam type
 samTypesDB = {	
@@ -273,6 +273,7 @@ samTypesDB = {
 		['name'] = {
 			['NATO'] = 'SA-19 Grison',
 		},
+		['fire_on_march'] = true
 	},		
 	['Osa'] = {
 		['type'] = 'single',
@@ -334,7 +335,8 @@ samTypesDB = {
 			['NATO'] = 'SA-15 Gauntlet',
 		},
 		['harm_detection_chance'] = 90,
-		['can_engage_harm'] = true
+		['can_engage_harm'] = true,
+		['fire_on_march'] = true
 		
 	},
 	['Gepard'] = {
@@ -419,7 +421,86 @@ samTypesDB = {
 		},
 		['harm_detection_chance'] = 10
 	},	
--- Start of RED EW radars:	
+	['CHAP_Tor-M2'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['CHAP_TorM2'] = {} },
+		['launchers'] = { ['CHAP_TorM2'] = {} },
+		['name'] = { ['NATO'] = 'SA-15 Gauntlet' },
+		['harm_detection_chance'] = 90,
+		['can_engage_harm'] = true,
+		['fire_on_march'] = true
+	},
+	['CHAP_Pantsir-S1'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['CHAP_PantsirS1'] = {} },
+		['launchers'] = { ['CHAP_PantsirS1'] = {} },
+		['name'] = { ['NATO'] = 'SA-22 Greyhound' },
+		['harm_detection_chance'] = 90,
+		['can_engage_harm'] = true,
+		['fire_on_march'] = true
+	},
+	['CHAP_IRIS-T_SLM'] = {
+		['type'] = 'complex',
+		['searchRadar'] = { ['CHAP_IRISTSLM_STR'] = { ['name'] = { ['NATO'] = 'IRIS-T SLM TRML-4D' } } },
+		['launchers'] = { ['CHAP_IRISTSLM_LN'] = {} },
+		['misc'] = { ['CHAP_IRISTSLM_CP'] = { ['required'] = true } },
+		['name'] = { ['NATO'] = 'IRIS-T SLM' },
+		['harm_detection_chance'] = 95,
+		['can_engage_harm'] = true
+	},
+	['CHAP_PGZ-09'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['CHAP_PGZ09'] = {} },
+		['launchers'] = { ['CHAP_PGZ09'] = {} },
+		['name'] = { ['NATO'] = 'PGZ-09' },
+		['harm_detection_chance'] = 30
+	},
+	['SON-9'] = {
+		['type'] = 'complex',
+		['searchRadar'] = { ['SON_9'] = { ['name'] = { ['NATO'] = 'Fire Can' } } },
+		['launchers'] = { ['KS-19'] = {}, ['S-60_Type59_Artillery'] = {} },
+		['name'] = { ['NATO'] = 'Fire Can' },
+		['harm_detection_chance'] = 15
+	},
+	['Chaparral'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M48 Chaparral'] = { ['trackingRadar'] = true } },
+		['launchers'] = { ['M48 Chaparral'] = {} },
+		['name'] = { ['NATO'] = 'Chaparral' },
+		['harm_detection_chance'] = 10
+	},
+	['Linebacker'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M6 Linebacker'] = {} },
+		['launchers'] = { ['M6 Linebacker'] = {} },
+		['name'] = { ['NATO'] = 'Linebacker' },
+		['harm_detection_chance'] = 20
+	},
+	['Vulcan'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M163 Vulcan'] = {} },
+		['launchers'] = { ['M163 Vulcan'] = {} },
+		['name'] = { ['NATO'] = 'Vulcan' },
+		['harm_detection_chance'] = 10
+	},
+	['Avenger'] = {
+		['type'] = 'single',
+		['searchRadar'] = { ['M1097 Avenger'] = { ['trackingRadar'] = true } },
+		['launchers'] = { ['M1097 Avenger'] = {} },
+		['name'] = { ['NATO'] = 'Avenger' },
+		['harm_detection_chance'] = 10
+	},
+-- Start of RED EW radars:
+	['P-14 EWR'] = {
+		['type'] = 'ewr',
+		['searchRadar'] = { ['P14_SR'] = { ['name'] = { ['NATO'] = 'Tall King' } } },
+		['harm_detection_chance'] = 60
+	},
+	['Roland EWR'] = {
+		['type'] = 'ewr',
+		['searchRadar'] = { ['Roland Radar'] = { ['name'] = { ['NATO'] = 'Roland EWR' } } },
+		['harm_detection_chance'] = 60
+	},	
 	['1L13 EWR'] = {
 		['type'] = 'ewr',
 		['searchRadar'] = {
@@ -871,7 +952,7 @@ samTypesDB['S-300V4'] = {
 		['S-300V4 9A83M-2E ln'] = {},
 		['S-300V4 9A84M-2E ln'] = {},
 	},
-	['name'] = { ['NATO'] = 'SA-23B Antey-4000' },
+	['name'] = { ['NATO'] = 'SA-23 Antey-4000' },
 	['harm_detection_chance'] = 90,
 	['can_engage_harm'] = true
 }
@@ -935,204 +1016,6 @@ samTypesDB['EWR Generic radar tower'] = {
 	['searchRadar'] = { ['EWR Generic radar tower'] = { ['name'] = { ['NATO'] = 'Generic EWR' } } },
 	['harm_detection_chance'] = 70
 }
-
-do
--- this file contains the definitions for the SAMPack_S_300/SAM Sites Asset Pack (2SAP): https://drive.google.com/file/d/15STKuCIaQcbbjSO_xlDKvREtbYJ67an5/view?usp=sharing
-
-
---[[ units in S-300 PS:
-vehicle_file("/Database/Vehicle/S-300PS_5P85DE_LN.lua")
-vehicle_file("/Database/Vehicle/S-300PS_5P85SE_LN.lua")
-vehicle_file("/Database/Vehicle/S-300PS_5P85SU_LN.lua")
-vehicle_file("/Database/Vehicle/S-300PS_54K6_CP.lua")
-vehicle_file("/Database/Vehicle/radar/S-300PS_30N6_TR_Mast.lua")
-vehicle_file("/Database/Vehicle/radar/S-300PS_30N6_TR_Truck.lua")
-vehicle_file("/Database/Vehicle/radar/S-300PS_64N6E_SR_Truck.lua")
-vehicle_file("/Database/Vehicle/radar/S-300PS_76N6_SR.lua")
---]]
-samTypesDB['S-300PS'] = {
-	['type'] = 'complex',
-	['searchRadar'] = {
-		['S-300PS 64H6E MOD sr'] = {
-			['name'] = {
-				['NATO'] = 'Big Bird',
-			},
-		},
-		['S-300PS SA-10B 76N6E sr'] = {
-			['name'] = {
-				['NATO'] = 'Clam Shell',
-			},
-		},
-	},
-	['trackingRadar'] = {
-		['S-300PS 30N6 TRAILER tr'] = {
-			['name'] = {
-				['NATO'] = 'Flap Lid',
-			},
-		},
-		['S-300PS SA-10B 30N6 MAST tr'] = {
-			['name'] = {
-				['NATO'] = 'Flap Lid',
-			},
-		},
-		['S-300PS 40B6M tr'] = {
-			['name'] = {
-				['NATO'] = '',
-			},
-		},
-	},
-	['misc'] = {
-		['S-300PS SA-10B 54K6 cp'] = {
-			['required'] = true,
-		},
-	},
-	['launchers'] = {
-		['S-300PS 5P85SE_mod ln'] = {
-		},
-		['S-300PS 5P85SU_mod ln'] = {
-		},
-		['S-300PS 5P85DE ln'] = {
-		},
-	},
-	['name']  = {
-		['NATO'] = 'SA-10B Grumble'
-	},
-	['harm_detection_chance'] = 90,
-	['can_engage_harm'] = true
-}	
-
---[[ Units in the S-300V4:
-vehicle_file("/Database/Vehicle/radar/S-300V4_9S32M-1E_TR.lua")
-vehicle_file("/Database/Vehicle/radar/S-300V4_9S19M-1E_SR.lua")
-vehicle_file("/Database/Vehicle/radar/S-300V4_9S15MDE_SR.lua")
-vehicle_file("/Database/Vehicle/S-300V4_9A82M-2E_LN.lua")
-vehicle_file("/Database/Vehicle/S-300V4_9A83M-2E_LN.lua")
-vehicle_file("/Database/Vehicle/S-300V4_9A84M-2E_LN.lua")
-vehicle_file("/Database/Vehicle/S-300V4_9S457-2E_CP.lua")
-
-]]--
-samTypesDB['S-300V4'] = {
-	['type'] = 'complex',
-	['searchRadar'] = {
-		['S-300V4 9S15MDE sr'] = {
-			['name'] = {
-				['NATO'] = 'Bill Board-C',
-			},
-		},
-		['S-300V4 9S19M-1E sr'] = {
-			['name'] = {
-				['NATO'] = 'High Screen-B',
-			},
-		},
-	},
-	['trackingRadar'] = {
-		['S-300V4 9S32M-1E tr'] = {
-		},
-	},
-	['misc'] = {
-		['S-300V4 9S457-2E cp'] = {
-			['required'] = true,
-		},
-	},
-	['launchers'] = {
-		['S-300V4 9A83M-2E ln'] = {
-		},
-		['S-300V4 9A82M-2E ln'] = {
-		},
-		['S-300V4 9A84M-2E ln'] = {
-		},
-	},
-	['name']  = {
-		['NATO'] = 'SA-23 Antey-4000'
-	},
-	['harm_detection_chance'] = 90,
-	['can_engage_harm'] = true
-}	
-
---[[ Units in the S-400:
-vehicle_file("/Database/Vehicle/S-400_51P6A_LN.lua")
-vehicle_file("/Database/Vehicle/S-400_51P6A_V2_LN.lua")
-vehicle_file("/Database/Vehicle/S-400_55K6_CP.lua")
-vehicle_file("/Database/Vehicle/radar/S-400_96L6E_SR.lua")
-vehicle_file("/Database/Vehicle/radar/S-400_96L6E_Mast_SR.lua")
-vehicle_file("/Database/Vehicle/radar/S-400_92H6E_TR.lua")
-vehicle_file("/Database/Vehicle/radar/S-400_91N6E_SR.lua")
-vehicle_file("/Database/Vehicle/radar/S-400_92H6E_Mast_TR.lua")
---]]
-samTypesDB['S-400'] = {
-	['type'] = 'complex',
-	['searchRadar'] = {
-		['S-400 96L6E sr'] = {
-			['name'] = {
-				['NATO'] = 'Cheese Board',
-			},
-		},
-		['S-400 96L6E mast sr'] = {
-			['name'] = {
-				['NATO'] = 'Cheese Board',
-			},
-		},
-		['S-400 91N6E sr'] = {
-			['name'] = {
-				['NATO'] = 'Big Bird',
-			},
-		},
-	},
-	['trackingRadar'] = {
-		['S-400 92N6E tr'] = {
-			['name'] = {
-				['NATO'] = 'Grave Stone',
-			},
-		},
-		['S-400 92N6E mast tr'] = {
-			['name'] = {
-				['NATO'] = 'Grave Stone',
-			},
-		},
-	},
-	['misc'] = {
-		['S-400 55K6 cp'] = {
-			['required'] = true,
-		},
-	},
-	['launchers'] = {
-		['S-400 51P6A ln'] = {
-		},
-		['S-400 51P6A (9M96E2) ln'] = {
-		},
-	},
-	['name']  = {
-		['NATO'] = 'SA-21 Growler'
-	},
-	['harm_detection_chance'] = 90,
-	['can_engage_harm'] = true
-}
-
-samTypesDB['Pantsir-SM'] = {
-	['type'] = 'single',
-	['searchRadar'] = {
-		['Pantsir_SM'] = {
-		},
-	},
-	['launchers'] = {
-		['Pantsir_SM'] = {
-		},
-	},
-	['name'] = {
-		['NATO'] = 'SA-22 Greyhound',
-	},
-	['harm_detection_chance'] = 90,
-	['can_engage_harm'] = true
-	
-}
-
---[[
-
---]]
-end
-
-
-
 
 do
 -- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
@@ -1265,27 +1148,7 @@ samTypesDB['HQ-22'] = {
 	['can_engage_harm'] = true
 }	
 
-samTypesDB['THAAD'] = {
-	['type'] = 'complex',
-	['searchRadar'] = {
-		['CH_THAAD_ANTPY2'] = {
-		},
-	},
-	['misc'] = {
-		['CH_THAAD_TFCC'] = {
-			['required'] = true,
-		},
-	},
-	['launchers'] = {
-		['CH_THAAD_M1120'] = {
-		},
-	},
-	['name']  = {
-		['NATO'] = 'THAAD'
-	},
-	['harm_detection_chance'] = 98,
-	['can_engage_harm'] = true
-}	
+	
 
 --[[
 
