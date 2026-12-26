@@ -166,8 +166,11 @@ function SkynetIADS:addSAMSitesByPrefix(prefix)
 		if pos and pos == 1 then
 			--mist returns groups, units and, StaticObjects
 			local dcsObject = Group.getByName(groupName)
-			if dcsObject and dcsObject:getUnits()[1]:isActive() then
-				self:addSAMSite(groupName)
+			if dcsObject and dcsObject:isExist() then
+				local units = dcsObject:getUnits()
+				if units and units[1] and units[1]:isExist() and units[1]:isActive() then
+					self:addSAMSite(groupName)
+				end
 			end
 		end
 	end

@@ -1,4 +1,4 @@
-env.info("--- SKYNET VERSION: 3.3.0 | BUILD TIME: 29.12.2023 2311Z ---")
+env.info("--- SKYNET VERSION: Luci1241-3.1.0-retribution | BUILD TIME: 26.12.2026 1838Z ---")
 do
 --this file contains the required units per sam type
 samTypesDB = {	
@@ -512,7 +512,7 @@ samTypesDB['S-300PMU1'] = {
 		
 		['S-300PS 40B6MD sr'] = {
 			['name'] = {
-				['NATO'] = '',
+				['NATO'] = 'Clam Shell',
 			},
 		},
 		['S-300PS 64H6E sr'] = {
@@ -619,13 +619,25 @@ samTypesDB['S-300PS'] = {
 				['NATO'] = 'Clam Shell',
 			},
 		},
+		['S-300PS SA-10B 76N6E sr'] = {
+			['name'] = {
+				['NATO'] = 'Clam Shell',
+			},
+		},
 		['S-300PS 64H6E TRAILER sr'] = {
+		},
+		['S-300PS 64H6E MOD sr'] = {
+			['name'] = {
+				['NATO'] = 'Big Bird',
+			},
 		},
 	},
 	['trackingRadar'] = {
 		['S-300PS 30N6 TRAILER tr'] = {
 		},
 		['S-300PS SA-10B 40B6M MAST tr'] = {
+		},
+		['S-300PS SA-10B 30N6 MAST tr'] = {
 		},
 		['S-300PS 40B6M tr'] = {
 		},
@@ -643,6 +655,8 @@ samTypesDB['S-300PS'] = {
 		['S-300PS 5P85SE_mod ln'] = {
 		},
 		['S-300PS 5P85SU_mod ln'] = {
+		},
+		['S-300PS 5P85_1_mod ln'] = {
 		},
 	},
 	['name']  = {
@@ -694,7 +708,8 @@ samTypesDB['Buk-M2'] = {
 	['name'] = {
 		['NATO'] = 'SA-17 Grizzly',
 	},
-	['harm_detection_chance'] = 90
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
 }
 
 --[[
@@ -740,7 +755,7 @@ samTypesDB['S-300V'] = {
 	},
 	['trackingRadar'] = {
 		['S-300V 9S32 tr'] = {
-			['NATO'] = 'Grill Pan',
+			['name'] = { ['NATO'] = 'Grill Pan' },
 			},
 	},
 	['misc'] = {
@@ -784,6 +799,8 @@ samTypesDB['S-300PMU2'] = {
 	['trackingRadar'] = {
 		['S-300PMU2 92H6E tr'] = {
 		},
+		['S-300PMU2 40B6M tr'] = {
+		},
 		['S-300PS 40B6M tr'] = {
 		},
 		['S-300PMU1 40B6M tr'] = {
@@ -811,6 +828,1013 @@ samTypesDB['S-300PMU2'] = {
 
 --]]
 end
+
+-- HighDigitSAMs Ultimate Compilation (PR #956 + PR #117 EWRs + SAMPT_MLT_Blk2 fix)
+samTypesDB['S-400'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-400 91N6E sr'] = { ['name'] = { ['NATO'] = 'Big Bird' } },
+		['S-400 96L6E sr'] = { ['name'] = { ['NATO'] = 'Cheese Board' } },
+		['S-400 96L6E mast sr'] = { ['name'] = { ['NATO'] = 'Cheese Board' } },
+	},
+	['trackingRadar'] = {
+		['S-400 92N6E tr'] = { ['name'] = { ['NATO'] = 'Grave Stone' } },
+		['S-400 92N6E mast tr'] = { ['name'] = { ['NATO'] = 'Grave Stone' } },
+	},
+	['misc'] = {
+		['S-400 55K6 cp'] = { ['required'] = true },
+	},
+	['launchers'] = {
+		['S-400 51P6A ln'] = {},
+		['S-400 51P6A (9M96E2) ln'] = {},
+		['S-400 51P6A (40N6E) ln'] = {},
+	},
+	['name'] = { ['NATO'] = 'SA-21 Growler' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
+
+samTypesDB['S-300V4'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-300V4 9S15MDE sr'] = { ['name'] = { ['NATO'] = 'Bill Board-M' } },
+		['S-300V4 9S19M-1E sr'] = { ['name'] = { ['NATO'] = 'High Screen-M' } },
+	},
+	['trackingRadar'] = {
+		['S-300V4 9S32M-1E tr'] = { ['name'] = { ['NATO'] = 'Grill Pan-M' } },
+	},
+	['misc'] = {
+		['S-300V4 9S457-2E cp'] = { ['required'] = true },
+	},
+	['launchers'] = {
+		['S-300V4 9A82M-2E ln'] = {},
+		['S-300V4 9A83M-2E ln'] = {},
+		['S-300V4 9A84M-2E ln'] = {},
+	},
+	['name'] = { ['NATO'] = 'SA-23B Antey-4000' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
+
+samTypesDB['SAMP/T'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['SAMPT_MRI_ARABEL'] = { ['name'] = { ['NATO'] = 'Arabel' } },
+		['SAMPT_MRI_GF300'] = { ['name'] = { ['NATO'] = 'Ground Fire 300' } },
+	},
+	['trackingRadar'] = {
+		['SAMPT_MRI_ARABEL'] = {},
+		['SAMPT_MRI_GF300'] = {},
+	},
+	['misc'] = {
+		['SAMPT_MC'] = { ['required'] = true },
+	},
+	['launchers'] = {
+		['SAMPT_MLT'] = {},
+		['SAMPT_MLT_Blk1'] = {},
+		['SAMPT_MLT_Blk1NT'] = {},
+		['SAMPT_MLT_Blk2'] = {},
+	},
+	['name'] = { ['NATO'] = 'SAMP/T' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
+
+samTypesDB['Pantsir-SM'] = {
+	['type'] = 'single',
+	['searchRadar'] = { ['Pantsir_SM'] = {} },
+	['launchers'] = { ['Pantsir_SM'] = {} },
+	['name'] = { ['NATO'] = 'SA-22 Greyhound' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true
+}
+
+samTypesDB['S-75']['trackingRadar']['ERO_SA2_SNR75'] = {}
+
+samTypesDB['EWR 1L119 Nebo-SVU'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR 1L119 Nebo-SVU'] = { ['name'] = { ['NATO'] = 'Nebo-SVU' } } },
+	['harm_detection_chance'] = 85
+}
+
+samTypesDB['EWR 55G6U NEBO-U'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR 55G6U NEBO-U'] = { ['name'] = { ['NATO'] = 'Tall Rack' } } },
+	['harm_detection_chance'] = 85
+}
+
+samTypesDB['EWR P-37 BAR LOCK'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR P-37 BAR LOCK'] = { ['name'] = { ['NATO'] = 'Bar Lock' } } },
+	['harm_detection_chance'] = 60
+}
+
+samTypesDB['EWR Generic radar tower'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR Generic radar tower'] = { ['name'] = { ['NATO'] = 'Generic EWR' } } },
+	['harm_detection_chance'] = 70
+}
+
+do
+-- this file contains the definitions for the SAMPack_S_300/SAM Sites Asset Pack (2SAP): https://drive.google.com/file/d/15STKuCIaQcbbjSO_xlDKvREtbYJ67an5/view?usp=sharing
+
+
+--[[ units in S-300 PS:
+vehicle_file("/Database/Vehicle/S-300PS_5P85DE_LN.lua")
+vehicle_file("/Database/Vehicle/S-300PS_5P85SE_LN.lua")
+vehicle_file("/Database/Vehicle/S-300PS_5P85SU_LN.lua")
+vehicle_file("/Database/Vehicle/S-300PS_54K6_CP.lua")
+vehicle_file("/Database/Vehicle/radar/S-300PS_30N6_TR_Mast.lua")
+vehicle_file("/Database/Vehicle/radar/S-300PS_30N6_TR_Truck.lua")
+vehicle_file("/Database/Vehicle/radar/S-300PS_64N6E_SR_Truck.lua")
+vehicle_file("/Database/Vehicle/radar/S-300PS_76N6_SR.lua")
+--]]
+samTypesDB['S-300PS'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-300PS 64H6E MOD sr'] = {
+			['name'] = {
+				['NATO'] = 'Big Bird',
+			},
+		},
+		['S-300PS SA-10B 76N6E sr'] = {
+			['name'] = {
+				['NATO'] = 'Clam Shell',
+			},
+		},
+	},
+	['trackingRadar'] = {
+		['S-300PS 30N6 TRAILER tr'] = {
+			['name'] = {
+				['NATO'] = 'Flap Lid',
+			},
+		},
+		['S-300PS SA-10B 30N6 MAST tr'] = {
+			['name'] = {
+				['NATO'] = 'Flap Lid',
+			},
+		},
+		['S-300PS 40B6M tr'] = {
+			['name'] = {
+				['NATO'] = '',
+			},
+		},
+	},
+	['misc'] = {
+		['S-300PS SA-10B 54K6 cp'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['S-300PS 5P85SE_mod ln'] = {
+		},
+		['S-300PS 5P85SU_mod ln'] = {
+		},
+		['S-300PS 5P85DE ln'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'SA-10B Grumble'
+	},
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}	
+
+--[[ Units in the S-300V4:
+vehicle_file("/Database/Vehicle/radar/S-300V4_9S32M-1E_TR.lua")
+vehicle_file("/Database/Vehicle/radar/S-300V4_9S19M-1E_SR.lua")
+vehicle_file("/Database/Vehicle/radar/S-300V4_9S15MDE_SR.lua")
+vehicle_file("/Database/Vehicle/S-300V4_9A82M-2E_LN.lua")
+vehicle_file("/Database/Vehicle/S-300V4_9A83M-2E_LN.lua")
+vehicle_file("/Database/Vehicle/S-300V4_9A84M-2E_LN.lua")
+vehicle_file("/Database/Vehicle/S-300V4_9S457-2E_CP.lua")
+
+]]--
+samTypesDB['S-300V4'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-300V4 9S15MDE sr'] = {
+			['name'] = {
+				['NATO'] = 'Bill Board-C',
+			},
+		},
+		['S-300V4 9S19M-1E sr'] = {
+			['name'] = {
+				['NATO'] = 'High Screen-B',
+			},
+		},
+	},
+	['trackingRadar'] = {
+		['S-300V4 9S32M-1E tr'] = {
+		},
+	},
+	['misc'] = {
+		['S-300V4 9S457-2E cp'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['S-300V4 9A83M-2E ln'] = {
+		},
+		['S-300V4 9A82M-2E ln'] = {
+		},
+		['S-300V4 9A84M-2E ln'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'SA-23 Antey-4000'
+	},
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}	
+
+--[[ Units in the S-400:
+vehicle_file("/Database/Vehicle/S-400_51P6A_LN.lua")
+vehicle_file("/Database/Vehicle/S-400_51P6A_V2_LN.lua")
+vehicle_file("/Database/Vehicle/S-400_55K6_CP.lua")
+vehicle_file("/Database/Vehicle/radar/S-400_96L6E_SR.lua")
+vehicle_file("/Database/Vehicle/radar/S-400_96L6E_Mast_SR.lua")
+vehicle_file("/Database/Vehicle/radar/S-400_92H6E_TR.lua")
+vehicle_file("/Database/Vehicle/radar/S-400_91N6E_SR.lua")
+vehicle_file("/Database/Vehicle/radar/S-400_92H6E_Mast_TR.lua")
+--]]
+samTypesDB['S-400'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-400 96L6E sr'] = {
+			['name'] = {
+				['NATO'] = 'Cheese Board',
+			},
+		},
+		['S-400 96L6E mast sr'] = {
+			['name'] = {
+				['NATO'] = 'Cheese Board',
+			},
+		},
+		['S-400 91N6E sr'] = {
+			['name'] = {
+				['NATO'] = 'Big Bird',
+			},
+		},
+	},
+	['trackingRadar'] = {
+		['S-400 92N6E tr'] = {
+			['name'] = {
+				['NATO'] = 'Grave Stone',
+			},
+		},
+		['S-400 92N6E mast tr'] = {
+			['name'] = {
+				['NATO'] = 'Grave Stone',
+			},
+		},
+	},
+	['misc'] = {
+		['S-400 55K6 cp'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['S-400 51P6A ln'] = {
+		},
+		['S-400 51P6A (9M96E2) ln'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'SA-21 Growler'
+	},
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
+
+samTypesDB['Pantsir-SM'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['Pantsir_SM'] = {
+		},
+	},
+	['launchers'] = {
+		['Pantsir_SM'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-22 Greyhound',
+	},
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+	
+}
+
+--[[
+
+--]]
+end
+
+
+
+
+do
+-- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
+
+samTypesDB['PGL-625'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['PGL_625'] = {
+		},
+	},
+	['launchers'] = {
+		['PGL_625'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'PGL=625 SPAAGM',
+	},
+	['harm_detection_chance'] = 24,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['HQ-17A'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['HQ17A'] = {
+		},
+	},
+	['launchers'] = {
+		['HQ17A'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-22 Greyhound',
+	},
+	['harm_detection_chance'] = 56,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['PGZ-09'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_PGZ09'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_PGZ09'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'PGZ-09',
+	},
+	['harm_detection_chance'] = 14,
+	['can_engage_harm'] = true
+	
+}
+
+
+samTypesDB['PGZ-95'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_PGZ95'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_PGZ95'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'PGZ-95',
+	},
+	['harm_detection_chance'] = 16,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['LD-3000'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_LD3000'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_LD3000'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'LD-3000',
+	},
+	['harm_detection_chance'] = 22,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['LD-3000_stationery'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_LD3000_stationary'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_LD3000_stationary'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'LD-3000',
+	},
+	['harm_detection_chance'] = 22,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['HQ-22'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_HQ22_STR'] = {
+		},
+		['CH_HQ22_SR'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_HQ22_LN'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'HQ-22 (FK-3)'
+	},
+	['harm_detection_chance'] = 92,
+	['can_engage_harm'] = true
+}	
+
+samTypesDB['THAAD'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_THAAD_ANTPY2'] = {
+		},
+	},
+	['misc'] = {
+		['CH_THAAD_TFCC'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_THAAD_M1120'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'THAAD'
+	},
+	['harm_detection_chance'] = 98,
+	['can_engage_harm'] = true
+}	
+
+--[[
+
+--]]
+
+end
+
+
+
+
+do
+-- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
+
+samTypesDB['FlaRakRad'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_FlaRakRad'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_FlaRakRad'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'FlaRakRad',
+	},
+	['harm_detection_chance'] = 32,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Skynex SPAAG'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_SkynexHX'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_SkynexHX'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'Skynex SPAAGM',
+	},
+	['harm_detection_chance'] = 22,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Wiesel Ozelot'] = {
+	['type'] = 'single',
+	['launchers'] = {
+		['CH_Wiesel2Ozelot'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'Ozelot',
+	},
+	['harm_detection_chance'] = 5,
+	['can_engage_harm'] = false
+	
+}
+
+samTypesDB['Boxer SPAAGM'] = {
+	['type'] = 'single',
+	['launchers'] = {
+		['CH_BoxerSkyranger'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'Boxer SPAAGM',
+	},
+	['harm_detection_chance'] = 8,
+	['can_engage_harm'] = false
+	
+}
+
+samTypesDB['Skynex C-RAM'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_Skyshield_FCU'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_Skyshield_Gun'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'Skynex C-RAM'
+	},
+	['harm_detection_chance'] = 28,
+	['can_engage_harm'] = true
+}	
+
+samTypesDB['IRIS-T SML'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_TRML4D'] = {
+		},
+	},
+	['misc'] = {
+		['CH_IRIST_SLM_C2'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_IRIST_SLM'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'IRIS-T SLM'
+	},
+	['harm_detection_chance'] = 79,
+	['can_engage_harm'] = true
+}	
+
+samTypesDB['MIM-104_GER'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_MIM104_ANMPQ53_KAT1'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+	},
+	['misc'] = {
+		['CH_MIM104_ECS_KAT1'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_EPP_KAT1'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_MIM104_M901_PAC2_KAT1'] = {
+		},		
+	},
+	['name']  = {
+		['NATO'] = 'SAM-10 Guardian'
+	},
+	['harm_detection_chance'] = 95,
+	['can_engage_harm'] = true
+}	
+
+--[[
+
+--]]
+
+end
+
+
+
+
+do
+-- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
+
+samTypesDB['2S38'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_2S38'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_2S38'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = '2S38',
+	},
+	['harm_detection_chance'] = 5,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['2S38_LG'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_2S38_LG'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_2S38_LG'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = '2S38',
+	},
+	['harm_detection_chance'] = 5,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Pantsir-S1'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['PantsirS1'] = {
+		},
+	},
+	['launchers'] = {
+		['PantsirS1'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-22 Greyhound',
+	},
+	['harm_detection_chance'] = 75,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Pantsir-S2'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['PantsirS2'] = {
+		},
+	},
+	['launchers'] = {
+		['PantsirS2'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-22 Greyhound',
+	},
+	['harm_detection_chance'] = 75,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Tor-M2'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['TorM2'] = {
+		},
+	},
+	['launchers'] = {
+		['TorM2'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-15C "Gauntlet',
+	},
+	['harm_detection_chance'] = 80,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Tor-M2K'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['TorM2K'] = {
+		},
+	},
+	['launchers'] = {
+		['TorM2K'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-15D "Gauntlet',
+	},
+	['harm_detection_chance'] = 80,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Tor-M2M'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['TorM2M'] = {
+		},
+	},
+	['launchers'] = {
+		['TorM2M'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-15E "Gauntlet',
+	},
+	['harm_detection_chance'] = 85,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['S-350'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_S350_96L6'] = {
+			['name'] = {
+				['NATO'] = '',
+			},
+		},
+		['CH_S350_50N6'] = {
+			['name'] = {
+				['NATO'] = '',
+			},
+		},
+	},
+	['misc'] = {
+		['CH_S350_50K6'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_S350_50P6_9M96D'] = {
+		},
+		['CH_S350_50P6_9M100'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'SA-27 Sizzler'
+	},
+	['harm_detection_chance'] = 95,
+	['can_engage_harm'] = true
+}	
+
+samTypesDB['Buk-M3'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_BukM3_9S18M13'] = {
+			['name'] = {
+				['NATO'] = 'Snow Drift',
+			},
+		},
+	},
+	['trackingRadar'] = {
+		['CH_BukM3_9S36M'] = {
+		},
+	},
+	['misc'] = {
+		['CH_BukM3_9S510M'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_BukM3_9A317M'] = {
+		},
+		['CH_BukM3_9A317MA'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'SA-27 Gollum'
+	},
+	['harm_detection_chance'] = 92,
+	['can_engage_harm'] = true
+}	
+
+--[[
+
+--]]
+
+end
+
+
+
+
+do
+-- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
+
+samTypesDB['CH_StormerHVM'] = {
+	['type'] = 'single',
+	['launchers'] = {
+		['CH_StormerHVM'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'Stormer HVM',
+	},
+	['harm_detection_chance'] = 5,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['Sky Sabre'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_SkySabreGiraffe'] = {
+		},
+	},
+	['misc'] = {
+		['CH_SkySabreC2'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_SkySabre'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'Sky Sabre'
+	},
+	['harm_detection_chance'] = 59,
+	['can_engage_harm'] = true
+}	
+
+--[[
+
+--]]
+
+end
+
+
+
+
+do
+-- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
+
+samTypesDB['Centurion_C_RAM'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_Centurion_C_RAM'] = {
+		},
+	},
+	['launchers'] = {
+		['CH_Centurion_C_RAM'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'Centurion',
+	},
+	['harm_detection_chance'] = 38,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['LAV_AD'] = {
+	['type'] = 'single',
+	['launchers'] = {
+		['CH_LAVAD'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'LAV-AD',
+	},
+	['harm_detection_chance'] = 5,
+	['can_engage_harm'] = true
+	
+}
+
+samTypesDB['MIM-104_US'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['MIM104_ANMPQ65'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['MIM104_ANMPQ65_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['MIM104_ANMPQ65A'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['MIM104_ANMPQ65A_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['MIM104_LTAMDS'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['MIM104_LTAMDS_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+	},
+	['misc'] = {
+		['MIM104_ECS'] = {
+			['required'] = true,
+		},
+		['MIM104_EPP'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['MIM104_M903_PAC2'] = {
+		},
+		['MIM104_M903_PAC2_HEMTT'] = {
+		},
+		['MIM104_M903_PAC3'] = {
+		},
+		['MIM104_M903_PAC3_HEMTT'] = {
+		},
+		
+	},
+	['name']  = {
+		['NATO'] = 'SAM-10 Guardian'
+	},
+	['harm_detection_chance'] = 95,
+	['can_engage_harm'] = true
+}	
+
+samTypesDB['NASAMS_CH'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_NASAMS3_SR'] = {
+		},
+	},
+	['misc'] = {
+		['CH_NASAMS3_CP'] = {
+			['required'] = false,
+		},
+	},
+	['launchers'] = {
+		['CH_NASAMS3_LN_AMRAAM_ER'] = {
+		},
+		['CH_NASAMS3_LN_AIM9X2'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'NASAMS'
+	},
+	['harm_detection_chance'] = 86,
+	['can_engage_harm'] = true
+}	
+
+samTypesDB['THAAD'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['CH_THAAD_ANTPY2'] = {
+		},
+	},
+	['misc'] = {
+		['CH_THAAD_TFCC'] = {
+			['required'] = true,
+		},
+	},
+	['launchers'] = {
+		['CH_THAAD_M1120'] = {
+		},
+	},
+	['name']  = {
+		['NATO'] = 'THAAD'
+	},
+	['harm_detection_chance'] = 98,
+	['can_engage_harm'] = true
+}	
+
+--[[
+
+--]]
+
+end
+
 
 
 
@@ -1169,6 +2193,7 @@ function SkynetIADSLogger:printSystemStatus()
 end
 
 end
+
 do
 
 SkynetIADS = {}
@@ -1337,8 +2362,11 @@ function SkynetIADS:addSAMSitesByPrefix(prefix)
 		if pos and pos == 1 then
 			--mist returns groups, units and, StaticObjects
 			local dcsObject = Group.getByName(groupName)
-			if dcsObject and dcsObject:getUnits()[1]:isActive() then
-				self:addSAMSite(groupName)
+			if dcsObject and dcsObject:isExist() then
+				local units = dcsObject:getUnits()
+				if units and units[1] and units[1]:isExist() and units[1]:isActive() then
+					self:addSAMSite(groupName)
+				end
 			end
 		end
 	end
@@ -1795,6 +2823,7 @@ function SkynetIADS:addMooseSetGroup(mooseSetGroup)
 end
 
 end
+
 do
 
 SkynetMooseA2ADispatcherConnector = {}
@@ -1865,6 +2894,7 @@ function SkynetMooseA2ADispatcherConnector:update()
 end
 
 end
+
 do
 
 
@@ -1888,6 +2918,7 @@ function SkynetIADSTableDelegator:create()
 end
 
 end
+
 do
 
 SkynetIADSAbstractDCSObjectWrapper = {}
@@ -2003,6 +3034,7 @@ end
 
 
 end
+
 
 do
 
@@ -2137,6 +3169,7 @@ function SkynetIADSAbstractElement:informChildrenOfStateChange()
 end
 
 end
+
 do
 
 SkynetIADSAbstractRadarElement = {}
@@ -2734,11 +3767,10 @@ end
 
 function SkynetIADSAbstractRadarElement:isTargetInRange(target)
 
+	local hasWorkingSearchRadar = self:hasWorkingSearchRadars()
 	local isSearchRadarInRange = false
 	local isTrackingRadarInRange = false
 	local isLauncherInRange = false
-	
-	local isSearchRadarInRange = ( #self.searchRadars == 0 )
 	for i = 1, #self.searchRadars do
 		local searchRadar = self.searchRadars[i]
 		if searchRadar:isInRange(target) then
@@ -2747,7 +3779,7 @@ function SkynetIADSAbstractRadarElement:isTargetInRange(target)
 		end
 	end
 	
-	if self.goLiveRange == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_KILL_ZONE then
+	if not hasWorkingSearchRadar or self.goLiveRange == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_KILL_ZONE then
 		
 		isLauncherInRange = ( #self.launchers == 0 )
 		for i = 1, #self.launchers do
@@ -2770,7 +3802,7 @@ function SkynetIADSAbstractRadarElement:isTargetInRange(target)
 		isLauncherInRange = true
 		isTrackingRadarInRange = true
 	end
-	return  (isSearchRadarInRange and isTrackingRadarInRange and isLauncherInRange )
+	return  ((isSearchRadarInRange or not hasWorkingSearchRadar) and isTrackingRadarInRange and isLauncherInRange )
 end
 
 function SkynetIADSAbstractRadarElement:isInRadarDetectionRangeOf(abstractRadarElement)
@@ -2861,6 +3893,11 @@ function SkynetIADSAbstractRadarElement:goSilentToEvadeHARM(timeToImpact)
 	end
 	self.harmSilenceID = mist.scheduleFunction(SkynetIADSAbstractRadarElement.finishHarmDefence, {self}, timer.getTime() + self.harmShutdownTime, 1)
 	self:goDark()
+
+	-- if we are a mobile SkynetIADSSamSite and harmShutdownTime exceeds mobileMaxEmissionTime, relocate now
+	if(getmetatable(self) == SkynetIADSSamSite and self:getActMobile() and not self:getIsAPointDefence() and not self:getAutonomousState() and self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_SHOOT and timer.getTime() + self.harmShutdownTime > self.mobilePhaseBeginTime + self.mobilePhaseEmissionTimeMax) then
+		self:relocateNow(self:selectNewLocation())
+	end
 end
 
 function SkynetIADSAbstractRadarElement:getHARMShutdownTime()
@@ -3026,6 +4063,7 @@ function SkynetIADSAbstractRadarElement.evaluateIfTargetsContainHARMs(self)
 end
 
 end
+
 do
 --this class is currently used for AWACS and Ships, at a latter date a separate class for ships could be created, currently not needed
 SkynetIADSAWACSRadar = {}
@@ -3081,6 +4119,7 @@ end
 
 end
 
+
 do
 SkynetIADSCommandCenter = {}
 SkynetIADSCommandCenter = inheritsFrom(SkynetIADSAbstractRadarElement)
@@ -3102,6 +4141,7 @@ function SkynetIADSCommandCenter:goLive()
 end
 
 end
+
 do
 
 SkynetIADSContact = {}
@@ -3255,6 +4295,7 @@ end
 
 end
 
+
 do
 
 SkynetIADSEWRadar = {}
@@ -3302,6 +4343,7 @@ function SkynetIADSEWRadar:setToCorrectAutonomousState()
 end
 
 end
+
 do
 
 SkynetIADSJammer = {}
@@ -3460,6 +4502,7 @@ function SkynetIADSJammer:removeRadioMenu()
 end
 
 end
+
 do
 
 SkynetIADSSAMSearchRadar = {}
@@ -3545,10 +4588,15 @@ end
 
 end
 
+
 do
 
 SkynetIADSSamSite = {}
 SkynetIADSSamSite = inheritsFrom(SkynetIADSAbstractRadarElement)
+
+SkynetIADSSamSite.MOBILE_PHASE_HIDE = 1
+SkynetIADSSamSite.MOBILE_PHASE_SHOOT = 2
+SkynetIADSSamSite.MOBILE_PHASE_SCOOT = 3
 
 function SkynetIADSSamSite:create(samGroup, iads)
 	local sam = self:superClass():create(samGroup, iads)
@@ -3556,6 +4604,15 @@ function SkynetIADSSamSite:create(samGroup, iads)
 	self.__index = self
 	sam.targetsInRange = false
 	sam.goLiveConstraints = {}
+	sam.actMobile = false
+	sam.mobilePhase = SkynetIADSSamSite.MOBILE_PHASE_HIDE
+	sam.mobilePhaseBeginTime = 0
+	sam.mobileSiteZone = nil
+	sam.mobileScootZones = nil
+	sam.mobilePhaseEvaluateTaskID = nil
+	sam.mobilePhaseEmissionTimeMax = 60*3
+	sam.mobileScootDistanceMin = 1000
+	sam.mobileScootDistanceMax = 2000
 	return sam
 end
 
@@ -3570,6 +4627,20 @@ function SkynetIADSAbstractRadarElement:areGoLiveConstraintsSatisfied(contact)
 		end
 	end
 	return true
+end
+
+function SkynetIADSAbstractRadarElement:removeGoLiveConstraint(constraintName)
+	local constraints = {}
+	for cName, constraint in pairs(self.goLiveConstraints) do
+		if cName ~= constraintName then
+			constraints[cName] = constraint
+		end
+	end
+	self.goLiveConstraints = constraints
+end
+
+function SkynetIADSAbstractRadarElement:getGoLiveConstraints()
+	return self.goLiveConstraints
 end
 
 function SkynetIADSAbstractRadarElement:removeGoLiveConstraint(constraintName)
@@ -3619,10 +4690,172 @@ function SkynetIADSSamSite:informOfContact(contact)
 	if ( self.targetsInRange == false and self:areGoLiveConstraintsSatisfied(contact) == true and self:isTargetInRange(contact) and ( contact:isIdentifiedAsHARM() == false or ( contact:isIdentifiedAsHARM() == true and self:getCanEngageHARM() == true ) ) ) then
 		self:goLive()
 		self.targetsInRange = true
+
+		local grp = self:getDCSRepresentation()
+		if grp and grp:isExist() then
+			for i, unit in pairs(grp:getUnits()) do
+				if unit and unit:isExist() then
+					unit:getController():knowTarget(contact:getDCSRepresentation())
+				end
+			end
+		end
+	end
+end
+
+function SkynetIADSSamSite:getActMobile()
+	return self.actMobile
+end
+
+function SkynetIADSSamSite:setActMobile(enable, emissionTimeMax, scootDistanceMin, scootDistanceMax, scootZones)
+	if emissionTimeMax then self.mobilePhaseEmissionTimeMax = emissionTimeMax end
+	if scootDistanceMin then self.mobileScootDistanceMin = scootDistanceMin end
+	if scootDistanceMax then self.mobileScootDistanceMax = scootDistanceMax end
+	self:setMobileScootZones(scootZones)
+
+	if not self.actMobile and enable then
+		self.actMobile = true
+		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},1, 5)
+	elseif self.actMobile and not enable then
+		self.actMobile = false
+	end
+	return self
+end
+
+function SkynetIADSSamSite:setMobileScootZones(triggerZoneNameTable)
+	self.mobileScootZones = triggerZoneNameTable
+end
+
+function SkynetIADSSamSite:relocateNow(newSiteZone)
+	if self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_HIDE
+	or self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_SHOOT then
+		self.mobilePhase = SkynetIADSSamSite.MOBILE_PHASE_SCOOT
+		self.mobilePhaseBeginTime = timer.getTime()
+		if not self.dataBaseSupportedTypesCanFireOnMarch then
+			self:goDark()
+			self:addGoLiveConstraint("relocating",function () return false end)
+			self:getController():setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM_STATE.GREEN)
+			self:getController():setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_HOLD)
+		end
+
+		if self.mobilePhaseEvaluateTaskID ~= nil then
+			mist.removeFunction(self.mobilePhaseEvaluateTaskID)
+		end
+		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},1,5)
+	end
+	self.mobileSiteZone = newSiteZone
+
+	local formation
+	local ignoreRoads
+	if land.getSurfaceType({x = self.mobileSiteZone.point.x,y = self.mobileSiteZone.point.z}) == land.SurfaceType.ROAD then
+		formation = "On road"
+		ignoreRoads = false
+	else
+		formation = "Diamond"
+		ignoreRoads = true
+	end
+
+	local mistZone = {}
+	mistZone.point = self.mobileSiteZone.point
+	mistZone.radius = 1
+	mist.groupToRandomZone(self:getDCSRepresentation(), mistZone, formation, nil, 80, ignoreRoads)
+
+	for i = 1, #self.pointDefences do
+		if self.pointDefences[i]:getActMobile() then
+			self.pointDefences[i]:relocateNow(newSiteZone)
+		end
+	end
+end
+
+function SkynetIADSSamSite:selectNewLocation()
+	local newZone
+	if self.mobileScootZones == nil then
+		local currentPosition = mist.getLeadPos(self:getDCSRepresentation())
+		local vec2Rand
+
+		for i = 1, 10 do
+			vec2Rand = mist.getRandPointInCircle(currentPosition,self.mobileScootDistanceMax, self.mobileScootDistanceMin)
+
+			if i <= 5 then
+				local vec2Road = {}
+				local distance
+				vec2Road.x, vec2Road.y = land.getClosestPointOnRoads("roads",vec2Rand.x,vec2Rand.y)
+				distance = mist.utils.get2DDist(currentPosition, vec2Road)
+				if distance < self.mobileScootDistanceMax and distance > self.mobileScootDistanceMin then
+					vec2Rand = vec2Road
+				end
+			end
+
+			local surfaceType = land.getSurfaceType(vec2Rand)
+			if (surfaceType == land.SurfaceType.LAND or surfaceType == land.SurfaceType.ROAD) and mist.terrainHeightDiff(vec2Rand,50) < 5 then
+				break
+			end
+		end
+
+		newZone = {}
+		newZone.radius = 50
+		newZone.point = {x = vec2Rand.x, y = land.getHeight(vec2Rand), z = vec2Rand.y}
+	else
+		local currentPosition = mist.getLeadPos(self:getDCSRepresentation())
+		for i = 1, 10 do
+			newZone = mist.DBs.zonesByName[self.mobileScootZones[math.random(1, #self.mobileScootZones)]]
+			local distance = mist.utils.get3DDist(currentPosition, newZone.point)
+			if distance > self.mobileScootDistanceMin and distance < self.mobileScootDistanceMax then
+				break
+			end
+		end
+	end
+
+	return newZone
+end
+
+function SkynetIADSSamSite.evaluateMobilePhase(self)
+	if self:isDestroyed() then
+		if self.mobilePhaseEvaluateTaskID ~= nil then
+			mist.removeFunction(self.mobilePhaseEvaluateTaskID)
+			self.mobilePhaseEvaluateTaskID = nil
+		end
+		return
+	end
+
+	if self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_HIDE and self.goLiveTime > 0 then
+		self.mobilePhase = SkynetIADSSamSite.MOBILE_PHASE_SHOOT
+		self.mobilePhaseBeginTime = self.goLiveTime
+		if self.mobilePhaseEvaluateTaskID ~= nil then
+			mist.removeFunction(self.mobilePhaseEvaluateTaskID)
+		end
+		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},self.mobilePhaseBeginTime + self.mobilePhaseEmissionTimeMax,5)
+	elseif self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_SHOOT and not self:hasMissilesInFlight() and not self:getIsAPointDefence() and self:getAutonomousState() == false then
+		self:relocateNow(self:selectNewLocation())
+	elseif self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_SCOOT then
+		if mist.utils.get2DDist(mist.getLeadPos(self:getDCSRepresentation()), self.mobileSiteZone.point) < self.mobileSiteZone.radius
+		or (self:getAutonomousState() == true and self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI) then
+			self.mobilePhase = SkynetIADSSamSite.MOBILE_PHASE_HIDE
+			self.mobilePhaseBeginTime = timer.getTime()
+			self.goLiveTime = 0
+			if not self.dataBaseSupportedTypesCanFireOnMarch then
+				self:removeGoLiveConstraint("relocating")
+				self:getController():setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM_STATE.RED)
+				self:getController():setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
+			end
+
+			for i=1, #self.parentRadars do
+				for c=1, #self.parentRadars[i].childRadars do
+					if self.parentRadars[i].childRadars[c] == self then
+						table.remove(self.parentRadars[i].childRadars, c)
+						break
+					end
+				end
+			end
+			self:clearParentRadars()
+			self:clearChildRadars()
+			self.iads:buildRadarCoverageForSAMSite(self)
+			self:informChildrenOfStateChange()
+		end
 	end
 end
 
 end
+
 do
 
 SkynetIADSSAMTrackingRadar = {}
@@ -3636,6 +4869,7 @@ function SkynetIADSSAMTrackingRadar:create(unit)
 end
 
 end
+
 do
 
 SkynetIADSSAMLauncher = {}
@@ -3770,6 +5004,7 @@ SA-2 Launcher:
     }
 }
 --]]
+
 do
 
 SkynetIADSHARMDetection = {}
@@ -3906,5 +5141,6 @@ function SkynetIADSHARMDetection:getDetectionProbability(radars)
 end
 
 end
+
 
 

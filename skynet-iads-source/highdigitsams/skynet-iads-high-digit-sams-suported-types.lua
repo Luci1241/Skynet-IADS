@@ -32,7 +32,7 @@ samTypesDB['S-300PMU1'] = {
 		
 		['S-300PS 40B6MD sr'] = {
 			['name'] = {
-				['NATO'] = '',
+				['NATO'] = 'Clam Shell',
 			},
 		},
 		['S-300PS 64H6E sr'] = {
@@ -139,13 +139,25 @@ samTypesDB['S-300PS'] = {
 				['NATO'] = 'Clam Shell',
 			},
 		},
+		['S-300PS SA-10B 76N6E sr'] = {
+			['name'] = {
+				['NATO'] = 'Clam Shell',
+			},
+		},
 		['S-300PS 64H6E TRAILER sr'] = {
+		},
+		['S-300PS 64H6E MOD sr'] = {
+			['name'] = {
+				['NATO'] = 'Big Bird',
+			},
 		},
 	},
 	['trackingRadar'] = {
 		['S-300PS 30N6 TRAILER tr'] = {
 		},
 		['S-300PS SA-10B 40B6M MAST tr'] = {
+		},
+		['S-300PS SA-10B 30N6 MAST tr'] = {
 		},
 		['S-300PS 40B6M tr'] = {
 		},
@@ -163,6 +175,8 @@ samTypesDB['S-300PS'] = {
 		['S-300PS 5P85SE_mod ln'] = {
 		},
 		['S-300PS 5P85SU_mod ln'] = {
+		},
+		['S-300PS 5P85_1_mod ln'] = {
 		},
 	},
 	['name']  = {
@@ -214,7 +228,8 @@ samTypesDB['Buk-M2'] = {
 	['name'] = {
 		['NATO'] = 'SA-17 Grizzly',
 	},
-	['harm_detection_chance'] = 90
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
 }
 
 --[[
@@ -260,7 +275,7 @@ samTypesDB['S-300V'] = {
 	},
 	['trackingRadar'] = {
 		['S-300V 9S32 tr'] = {
-			['NATO'] = 'Grill Pan',
+			['name'] = { ['NATO'] = 'Grill Pan' },
 			},
 	},
 	['misc'] = {
@@ -304,6 +319,8 @@ samTypesDB['S-300PMU2'] = {
 	['trackingRadar'] = {
 		['S-300PMU2 92H6E tr'] = {
 		},
+		['S-300PMU2 40B6M tr'] = {
+		},
 		['S-300PS 40B6M tr'] = {
 		},
 		['S-300PMU1 40B6M tr'] = {
@@ -332,5 +349,109 @@ samTypesDB['S-300PMU2'] = {
 --]]
 end
 
+-- HighDigitSAMs Ultimate Compilation (PR #956 + PR #117 EWRs + SAMPT_MLT_Blk2 fix)
+samTypesDB['S-400'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-400 91N6E sr'] = { ['name'] = { ['NATO'] = 'Big Bird' } },
+		['S-400 96L6E sr'] = { ['name'] = { ['NATO'] = 'Cheese Board' } },
+		['S-400 96L6E mast sr'] = { ['name'] = { ['NATO'] = 'Cheese Board' } },
+	},
+	['trackingRadar'] = {
+		['S-400 92N6E tr'] = { ['name'] = { ['NATO'] = 'Grave Stone' } },
+		['S-400 92N6E mast tr'] = { ['name'] = { ['NATO'] = 'Grave Stone' } },
+	},
+	['misc'] = {
+		['S-400 55K6 cp'] = { ['required'] = true },
+	},
+	['launchers'] = {
+		['S-400 51P6A ln'] = {},
+		['S-400 51P6A (9M96E2) ln'] = {},
+		['S-400 51P6A (40N6E) ln'] = {},
+	},
+	['name'] = { ['NATO'] = 'SA-21 Growler' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
 
+samTypesDB['S-300V4'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['S-300V4 9S15MDE sr'] = { ['name'] = { ['NATO'] = 'Bill Board-M' } },
+		['S-300V4 9S19M-1E sr'] = { ['name'] = { ['NATO'] = 'High Screen-M' } },
+	},
+	['trackingRadar'] = {
+		['S-300V4 9S32M-1E tr'] = { ['name'] = { ['NATO'] = 'Grill Pan-M' } },
+	},
+	['misc'] = {
+		['S-300V4 9S457-2E cp'] = { ['required'] = true },
+	},
+	['launchers'] = {
+		['S-300V4 9A82M-2E ln'] = {},
+		['S-300V4 9A83M-2E ln'] = {},
+		['S-300V4 9A84M-2E ln'] = {},
+	},
+	['name'] = { ['NATO'] = 'SA-23B Antey-4000' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
 
+samTypesDB['SAMP/T'] = {
+	['type'] = 'complex',
+	['searchRadar'] = {
+		['SAMPT_MRI_ARABEL'] = { ['name'] = { ['NATO'] = 'Arabel' } },
+		['SAMPT_MRI_GF300'] = { ['name'] = { ['NATO'] = 'Ground Fire 300' } },
+	},
+	['trackingRadar'] = {
+		['SAMPT_MRI_ARABEL'] = {},
+		['SAMPT_MRI_GF300'] = {},
+	},
+	['misc'] = {
+		['SAMPT_MC'] = { ['required'] = true },
+	},
+	['launchers'] = {
+		['SAMPT_MLT'] = {},
+		['SAMPT_MLT_Blk1'] = {},
+		['SAMPT_MLT_Blk1NT'] = {},
+		['SAMPT_MLT_Blk2'] = {},
+	},
+	['name'] = { ['NATO'] = 'SAMP/T' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true
+}
+
+samTypesDB['Pantsir-SM'] = {
+	['type'] = 'single',
+	['searchRadar'] = { ['Pantsir_SM'] = {} },
+	['launchers'] = { ['Pantsir_SM'] = {} },
+	['name'] = { ['NATO'] = 'SA-22 Greyhound' },
+	['harm_detection_chance'] = 90,
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true
+}
+
+samTypesDB['S-75']['trackingRadar']['ERO_SA2_SNR75'] = {}
+
+samTypesDB['EWR 1L119 Nebo-SVU'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR 1L119 Nebo-SVU'] = { ['name'] = { ['NATO'] = 'Nebo-SVU' } } },
+	['harm_detection_chance'] = 85
+}
+
+samTypesDB['EWR 55G6U NEBO-U'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR 55G6U NEBO-U'] = { ['name'] = { ['NATO'] = 'Tall Rack' } } },
+	['harm_detection_chance'] = 85
+}
+
+samTypesDB['EWR P-37 BAR LOCK'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR P-37 BAR LOCK'] = { ['name'] = { ['NATO'] = 'Bar Lock' } } },
+	['harm_detection_chance'] = 60
+}
+
+samTypesDB['EWR Generic radar tower'] = {
+	['type'] = 'ewr',
+	['searchRadar'] = { ['EWR Generic radar tower'] = { ['name'] = { ['NATO'] = 'Generic EWR' } } },
+	['harm_detection_chance'] = 70
+}
