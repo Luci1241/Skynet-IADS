@@ -1,2 +1,4 @@
 .DS_STORE
 /demo-missions/spikes/
+__pycache__/
+*.pyc

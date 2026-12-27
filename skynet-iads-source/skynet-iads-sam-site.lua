@@ -85,7 +85,9 @@ function SkynetIADSSamSite:targetCycleUpdateStart()
 end
 
 function SkynetIADSSamSite:targetCycleUpdateEnd()
-	if self.targetsInRange == false and self.actAsEW == false and self:getAutonomousState() == false and self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI then
+	if self:isAutonomousDark() then
+		self:goDark()
+	elseif self.targetsInRange == false and self.actAsEW == false and self:getAutonomousState() == false then
 		self:goDark()
 	end
 end
@@ -110,11 +112,19 @@ function SkynetIADSSamSite:informOfContact(contact)
 	end
 end
 
+function SkynetIADSSamSite:isRelocating()
+	return self.actMobile == true and self.mobilePhase == SkynetIADSSamSite.MOBILE_PHASE_SCOOT and not self.dataBaseSupportedTypesCanFireOnMarch
+end
+
 function SkynetIADSSamSite:getActMobile()
 	return self.actMobile
 end
 
 function SkynetIADSSamSite:setActMobile(enable, emissionTimeMax, scootDistanceMin, scootDistanceMax, scootZones)
+	local normalizedEnable = SkynetIADSAbstractRadarElement.normalizeBoolean(enable)
+	if normalizedEnable ~= nil then
+		enable = normalizedEnable
+	end
 	if emissionTimeMax then self.mobilePhaseEmissionTimeMax = emissionTimeMax end
 	if scootDistanceMin then self.mobileScootDistanceMin = scootDistanceMin end
 	if scootDistanceMax then self.mobileScootDistanceMax = scootDistanceMax end
@@ -122,7 +132,8 @@ function SkynetIADSSamSite:setActMobile(enable, emissionTimeMax, scootDistanceMi
 
 	if not self.actMobile and enable then
 		self.actMobile = true
-		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},1, 5)
+		local startTime = (self.iads and self.iads.getNextHarmScanStartTime and self.iads:getNextHarmScanStartTime(5)) or 1
+		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},startTime, 5)
 	elseif self.actMobile and not enable then
 		self.actMobile = false
 	end
@@ -141,14 +152,19 @@ function SkynetIADSSamSite:relocateNow(newSiteZone)
 		if not self.dataBaseSupportedTypesCanFireOnMarch then
 			self:goDark()
 			self:addGoLiveConstraint("relocating",function () return false end)
-			self:getController():setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM_STATE.GREEN)
-			self:getController():setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_HOLD)
+			if self:isGroundUnit() and self:isDestroyed() == false then
+				local cont = self:getController()
+				if cont then
+					cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ALARM_STATE, SkynetIADSAbstractRadarElement.GROUND_VAL_ALARM_GREEN)
+					cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ROE, SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_WEAPON_HOLD)
+				end
+			end
 		end
 
 		if self.mobilePhaseEvaluateTaskID ~= nil then
 			mist.removeFunction(self.mobilePhaseEvaluateTaskID)
 		end
-		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},1,5)
+		self.mobilePhaseEvaluateTaskID = mist.scheduleFunction(SkynetIADSSamSite.evaluateMobilePhase,{self},timer.getTime() + 1,5)
 	end
 	self.mobileSiteZone = newSiteZone
 
@@ -242,8 +258,18 @@ function SkynetIADSSamSite.evaluateMobilePhase(self)
 			self.goLiveTime = 0
 			if not self.dataBaseSupportedTypesCanFireOnMarch then
 				self:removeGoLiveConstraint("relocating")
-				self:getController():setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM_STATE.RED)
-				self:getController():setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
+				if self:isGroundUnit() and self:isDestroyed() == false then
+					local cont = self:getController()
+					if cont then
+						cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ALARM_STATE, SkynetIADSAbstractRadarElement.GROUND_VAL_ALARM_RED)
+						if not self:isJammedByExternalEW() then
+							cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ROE, SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_OPEN_FIRE)
+							self.roeDeferredByExternalJam = false
+						else
+							self.roeDeferredByExternalJam = true
+						end
+					end
+				end
 			end
 
 			for i=1, #self.parentRadars do

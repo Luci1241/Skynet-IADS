@@ -75,7 +75,15 @@ Unit = {
 }
 Unit.__index = Unit
 
-Group = {}
+Group = {
+    Category = {
+        AIRPLANE = 0,
+        HELICOPTER = 1,
+        GROUND = 2,
+        SHIP = 3,
+        TRAIN = 4,
+    },
+}
 Group.__index = Group
 
 StaticObject = {}
@@ -171,6 +179,8 @@ world = {
         S_EVENT_SHOT = 1,
         S_EVENT_DEAD = 8,
         S_EVENT_BIRTH = 15,
+        S_EVENT_SHOOTING_START = 23,
+        S_EVENT_SHOOTING_END = 24,
     },
     _handlers = {},
     addEventHandler = function(handler)
@@ -214,12 +224,18 @@ mist = {
         groupsByName = {},
         zonesByName = {},
     },
+    _scheduled = {},
     scheduleFunction = function(fn, args, startTime, rep)
         local id = _nextTaskId
         _nextTaskId = _nextTaskId + 1
+        mist._scheduled[id] = { id = id, fn = fn, args = args, startTime = startTime, rep = rep }
         return id
     end,
-    removeFunction = function(id) end,
+    removeFunction = function(id)
+        if id ~= nil then
+            mist._scheduled[id] = nil
+        end
+    end,
     random = function(a, b) return math.random(a, b) end,
     getHeading = function(unit)
         local pos = unit:getPosition()
@@ -288,9 +304,24 @@ function DCSMock.reset()
     DCSMock.statics = {}
     mist.DBs.unitsByName = {}
     mist.DBs.groupsByName = {}
+    mist._scheduled = {}
     world._handlers = {}
     timer._time = 1000
     timer._absTime = 43200
+    _G.JammedLaunchers = {}
+    _G.SkynetDarkGroups = {}
+end
+
+function DCSMock.dispatchEvent(event)
+    local snapshot = {}
+    for i = 1, #world._handlers do
+        snapshot[i] = world._handlers[i]
+    end
+    for i = 1, #snapshot do
+        if snapshot[i] and snapshot[i].onEvent then
+            snapshot[i]:onEvent(event)
+        end
+    end
 end
 
 function DCSMock.registerUnit(unit)
@@ -327,6 +358,7 @@ def syntax_check_all(lua: LuaRuntime) -> int:
     files = sorted(SRC_DIR.rglob("*.lua"))
     files.append(COMPILED_SCRIPT)
     files.append(UNIT_TESTS_DIR / "test-wp8a-modernization.lua")
+    files.append(UNIT_TESTS_DIR / "test-wp8b-dcs29-perf-somon.lua")
 
     check_fn = lua.eval(
         """
@@ -368,6 +400,7 @@ def run_luaunit_tests(lua: LuaRuntime) -> int:
     test_files = [
         UNIT_TESTS_DIR / "test-skynet-iads-harm-detection.lua",
         UNIT_TESTS_DIR / "test-wp8a-modernization.lua",
+        UNIT_TESTS_DIR / "test-wp8b-dcs29-perf-somon.lua",
     ]
     for tf in test_files:
         lua.execute(tf.read_text(encoding="utf-8-sig"))

@@ -4,10 +4,14 @@ SkynetIADS = {}
 SkynetIADS.__index = SkynetIADS
 
 SkynetIADS.database = samTypesDB
+SkynetIADS.RED_EVALUATE_BASE_OFFSET_SECONDS = 1.0
+SkynetIADS.BLUE_EVALUATE_STAGGER_SECONDS = 2.5
+SkynetIADS.NEUTRAL_EVALUATE_STAGGER_SECONDS = 1.25
 
 function SkynetIADS:create(name)
 	local iads = {}
 	setmetatable(iads, SkynetIADS)
+	_G.SkynetDarkGroups = _G.SkynetDarkGroups or {}
 	iads.radioMenu = nil
 	iads.earlyWarningRadars = {}
 	iads.samSites = {}
@@ -23,14 +27,317 @@ function SkynetIADS:create(name)
 		iads.name = ""
 	end
 	iads.contactUpdateInterval = 5
+	iads.useLegacyAIOnOffForStationaryHARM = false
+	iads.harmScanStaggerIndex = 0
+	iads.eventHandlerActive = true
+	iads.launcherByUnitName = {}
+	iads.launcherByUnitId = {}
+	iads.deadSubscribersByName = {}
+	iads.deadSubscribersById = {}
+	iads.elementsByGroupName = {}
 	world.addEventHandler(iads)
 	return iads
 end
 
+function SkynetIADS:setUseLegacyAIOnOffForStationaryHARM(state)
+	local normalized = SkynetIADSAbstractRadarElement and SkynetIADSAbstractRadarElement.normalizeBoolean and SkynetIADSAbstractRadarElement.normalizeBoolean(state)
+	if normalized ~= nil then
+		self.useLegacyAIOnOffForStationaryHARM = normalized
+	elseif state == true or state == false then
+		self.useLegacyAIOnOffForStationaryHARM = state
+	end
+	return self
+end
+
+function SkynetIADS:getUseLegacyAIOnOffForStationaryHARM()
+	return self.useLegacyAIOnOffForStationaryHARM == true
+end
+
+function SkynetIADS:getEvaluateContactsStartTime()
+	local now = (timer and timer.getTime and timer.getTime()) or 0
+	local base = now + SkynetIADS.RED_EVALUATE_BASE_OFFSET_SECONDS
+	if self.coalitionID == coalition.side.BLUE then
+		return base + SkynetIADS.BLUE_EVALUATE_STAGGER_SECONDS
+	elseif self.coalitionID == coalition.side.NEUTRAL then
+		return base + SkynetIADS.NEUTRAL_EVALUATE_STAGGER_SECONDS
+	end
+	return base
+end
+
+function SkynetIADS:getNextHarmScanStartTime(interval)
+	local step = interval or 2
+	local slots = 8
+	local idx = self.harmScanStaggerIndex or 0
+	self.harmScanStaggerIndex = idx + 1
+	local now = (timer and timer.getTime and timer.getTime()) or 0
+	local offset = 0.1 + ((idx % slots) * (step / slots))
+	return now + offset
+end
+
+local function insertUnique(list, item)
+	for i = 1, #list do
+		if list[i] == item then
+			return
+		end
+	end
+	table.insert(list, item)
+end
+
+local function removeValue(list, item)
+	for i = #list, 1, -1 do
+		if list[i] == item then
+			table.remove(list, i)
+		end
+	end
+end
+
+function SkynetIADS:registerDeadSubscriberObject(dcsObject, element)
+	if dcsObject == nil or element == nil then
+		return
+	end
+	if dcsObject.getName then
+		local ok, objName = pcall(function() return dcsObject:getName() end)
+		if ok and objName and objName ~= "" then
+			local list = self.deadSubscribersByName[objName]
+			if not list then
+				list = {}
+				self.deadSubscribersByName[objName] = list
+			end
+			insertUnique(list, element)
+		end
+	end
+	if dcsObject.id_ ~= nil then
+		local list = self.deadSubscribersById[dcsObject.id_]
+		if not list then
+			list = {}
+			self.deadSubscribersById[dcsObject.id_] = list
+		end
+		insertUnique(list, element)
+	end
+end
+
+function SkynetIADS:registerDeadSubscriber(dcsObject, element)
+	if dcsObject == nil or element == nil then
+		return
+	end
+	self:registerDeadSubscriberObject(dcsObject, element)
+	if getmetatable(dcsObject) == Group and dcsObject.getUnits then
+		local ok, units = pcall(function() return dcsObject:getUnits() end)
+		if ok and type(units) == "table" then
+			for i = 1, #units do
+				self:registerDeadSubscriberObject(units[i], element)
+			end
+		end
+	end
+end
+
+function SkynetIADS:registerElementLaunchers(element)
+	if element == nil or not element.getLaunchers then
+		return
+	end
+	local launchers = element:getLaunchers()
+	if type(launchers) ~= "table" then
+		return
+	end
+	for i = 1, #launchers do
+		local launcher = launchers[i]
+		local rep = launcher and launcher:getDCSRepresentation()
+		if rep then
+			local rec = { element = element, launcher = launcher }
+			local uName = launcher:getName()
+			if uName and uName ~= "" then
+				self.launcherByUnitName[uName] = rec
+			end
+			if rep.id_ ~= nil then
+				self.launcherByUnitId[rep.id_] = rec
+			end
+		end
+	end
+end
+
+function SkynetIADS:registerRadarElement(element)
+	if element == nil then
+		return
+	end
+	self:registerDeadSubscriber(element:getDCSRepresentation(), element)
+	self:registerElementLaunchers(element)
+	local groupName = element.getGroupName and element:getGroupName() or element:getDCSName()
+	if groupName and groupName ~= "" then
+		local list = self.elementsByGroupName[groupName]
+		if not list then
+			list = {}
+			self.elementsByGroupName[groupName] = list
+		end
+		insertUnique(list, element)
+		self:updateDarkGroupState(groupName)
+	end
+end
+
+function SkynetIADS:isElementRegisteredInDarkGroupTracker(element, groupName)
+	local list = self.elementsByGroupName and self.elementsByGroupName[groupName]
+	if not list then
+		return false
+	end
+	for i = 1, #list do
+		if list[i] == element then
+			return true
+		end
+	end
+	return false
+end
+
+function SkynetIADS:updateDarkGroupState(groupName)
+	_G.SkynetDarkGroups = _G.SkynetDarkGroups or {}
+	if not groupName or groupName == "" then
+		return
+	end
+	local elements = self.elementsByGroupName and self.elementsByGroupName[groupName]
+	if not elements or #elements == 0 then
+		_G.SkynetDarkGroups[groupName] = nil
+		return
+	end
+	local hasAliveElement = false
+	local anyLive = false
+	for i = 1, #elements do
+		local elem = elements[i]
+		if elem and not elem:isDestroyed() then
+			hasAliveElement = true
+			if (elem.isNavalUnit and elem:isNavalUnit()) or (elem:isActive() and elem:hasWorkingPowerSource()) then
+				anyLive = true
+				break
+			end
+		end
+	end
+	if not hasAliveElement or anyLive then
+		_G.SkynetDarkGroups[groupName] = nil
+	else
+		_G.SkynetDarkGroups[groupName] = true
+	end
+end
+
+function SkynetIADS:unregisterElement(element)
+	if element == nil then
+		return
+	end
+	for k, rec in pairs(self.launcherByUnitName) do
+		if rec.element == element then
+			self.launcherByUnitName[k] = nil
+		end
+	end
+	for k, rec in pairs(self.launcherByUnitId) do
+		if rec.element == element then
+			self.launcherByUnitId[k] = nil
+		end
+	end
+	for k, list in pairs(self.deadSubscribersByName) do
+		removeValue(list, element)
+		if #list == 0 then
+			self.deadSubscribersByName[k] = nil
+		end
+	end
+	for k, list in pairs(self.deadSubscribersById) do
+		removeValue(list, element)
+		if #list == 0 then
+			self.deadSubscribersById[k] = nil
+		end
+	end
+	local groupName = element.getGroupName and element:getGroupName() or element:getDCSName()
+	if groupName and self.elementsByGroupName[groupName] then
+		removeValue(self.elementsByGroupName[groupName], element)
+		if #self.elementsByGroupName[groupName] == 0 then
+			self.elementsByGroupName[groupName] = nil
+		end
+		self:updateDarkGroupState(groupName)
+	elseif groupName and _G.SkynetDarkGroups then
+		_G.SkynetDarkGroups[groupName] = nil
+	end
+end
+
+function SkynetIADS:lookupLauncherRecord(initiator)
+	if initiator == nil then
+		return nil
+	end
+	if initiator.getName then
+		local ok, uName = pcall(function() return initiator:getName() end)
+		if ok and uName and self.launcherByUnitName[uName] then
+			return self.launcherByUnitName[uName]
+		end
+	end
+	if initiator.id_ ~= nil and self.launcherByUnitId[initiator.id_] then
+		return self.launcherByUnitId[initiator.id_]
+	end
+	return nil
+end
+
 function SkynetIADS:onEvent(event)
-	if (event.id == world.event.S_EVENT_BIRTH ) then
-		env.info("New Object Spawned")
-	--	self:addSAMSite(event.initiator:getGroup():getName());
+	if not self.eventHandlerActive or not event then
+		return
+	end
+	local eventId = event.id
+	if eventId == world.event.S_EVENT_SHOT then
+		local rec = self:lookupLauncherRecord(event.initiator)
+		if rec and rec.element then
+			rec.element:weaponFired(event)
+		end
+		return
+	end
+	local shootingEndId = (world and world.event and world.event.S_EVENT_SHOOTING_END) or 24
+	if eventId == shootingEndId then
+		local rec = self:lookupLauncherRecord(event.initiator)
+		if rec and rec.element and rec.element.onLauncherShootingEnd then
+			rec.element:onLauncherShootingEnd(event, rec.launcher)
+		end
+		return
+	end
+	if eventId == world.event.S_EVENT_DEAD then
+		local initiator = event.initiator
+		if initiator == nil then
+			-- Synthetic dead event without initiator (e.g. legacy tests)
+			for i = 1, #self.commandCenters do
+				self.commandCenters[i]:onEvent(event)
+			end
+			for i = 1, #self.earlyWarningRadars do
+				self.earlyWarningRadars[i]:onEvent(event)
+			end
+			for i = 1, #self.samSites do
+				self.samSites[i]:onEvent(event)
+			end
+			return
+		end
+		local targets = {}
+		local seen = {}
+		local function collectFromList(list)
+			if not list then return end
+			for i = 1, #list do
+				local elem = list[i]
+				if elem and not seen[elem] then
+					seen[elem] = true
+					table.insert(targets, elem)
+				end
+			end
+		end
+		if initiator.getName then
+			local ok, objName = pcall(function() return initiator:getName() end)
+			if ok and objName then
+				collectFromList(self.deadSubscribersByName[objName])
+			end
+		end
+		if initiator.id_ ~= nil then
+			collectFromList(self.deadSubscribersById[initiator.id_])
+		end
+		if initiator.getGroup then
+			local ok, grp = pcall(function() return initiator:getGroup() end)
+			if ok and grp and grp.getName then
+				local ok2, gName = pcall(function() return grp:getName() end)
+				if ok2 and gName then
+					collectFromList(self.deadSubscribersByName[gName])
+				end
+			end
+		end
+		for i = 1, #targets do
+			targets[i]:onEvent(event)
+		end
+		return
 	end
 end
 
@@ -123,6 +430,10 @@ function SkynetIADS:addEarlyWarningRadar(earlyWarningRadarUnitName)
 	end
 	ewRadar:setupElements()
 	ewRadar:setCachedTargetsMaxAge(self:getCachedTargetsMaxAge())	
+	self:registerRadarElement(ewRadar)
+	if ewRadar:isGroundUnit() and #ewRadar:getSearchRadars() > 0 then
+		ewRadar:disableNativeEvasionOfARM()
+	end
 	-- for performance improvement, if iads is not scanning no update coverage update needs to be done, will be executed once when iads activates
 	if self.ewRadarScanMistTaskID ~= nil then
 		self:buildRadarCoverageForEarlyWarningRadar(ewRadar)
@@ -199,13 +510,15 @@ function SkynetIADS:addSAMSite(samSiteName)
 	self:setCoalition(samSiteDCS)
 	local samSite = SkynetIADSSamSite:create(samSiteDCS, self)
 	samSite:setupElements()
-	samSite:setCanEngageAirWeapons(true)
-	samSite:goLive()
-	samSite:setCachedTargetsMaxAge(self:getCachedTargetsMaxAge())
 	if samSite:getNatoName() == "UNKNOWN" then
 		self:printOutputToLog("you have added an SAM site that Skynet IADS can not handle: "..samSite:getDCSName(), true)
 		samSite:cleanUp()
 	else
+		self:registerRadarElement(samSite)
+		samSite:disableNativeEvasionOfARM()
+		samSite:setCanEngageAirWeapons(true)
+		samSite:goLive()
+		samSite:setCachedTargetsMaxAge(self:getCachedTargetsMaxAge())
 		samSite:goDark()
 		table.insert(self.samSites, samSite)
 		if self:getDebugSettings().addedSAMSite then
@@ -307,6 +620,7 @@ function SkynetIADS.evaluateContacts(self)
 		end
 		--if the sam site is not in ew mode and active we grab the detected targets right here
 		if samSite:isActive() and samSite:getActAsEW() == false then
+			samSite:syncExternalJammerROE()
 			local contacts = samSite:getDetectedTargets()
 			for j = 1, #contacts do
 				local contact = contacts[j]
@@ -319,7 +633,7 @@ function SkynetIADS.evaluateContacts(self)
 	
 	for i = 1, #ewRadars do
 		local ewRadar = ewRadars[i]
-		--call go live in case ewRadar had to shut down (HARM attack)
+		--call go live in case ewRadar had to shut down (HARM attack) or restore ROE after SOMON lease expiry
 		ewRadar:goLive()
 		-- if an awacs has traveled more than a predeterminded distance we update the autonomous state of the SAMs
 		if getmetatable(ewRadar) == SkynetIADSAWACSRadar and ewRadar:isUpdateOfAutonomousStateOfSAMSitesRequired() then
@@ -344,6 +658,14 @@ function SkynetIADS.evaluateContacts(self)
 	end
 
 	self:cleanAgedTargets()
+
+	-- Cache per-tick contact desc/category/position/heading across all dark SAM checks and HARM evaluation
+	for i = 1, #self.contacts do
+		local contact = self.contacts[i]
+		if contact.beginTickCache then
+			contact:beginTickCache()
+		end
+	end
 	
 	for samName, samToTrigger in pairs(samSitesToTrigger) do
 		for j = 1, #self.contacts do
@@ -371,6 +693,13 @@ function SkynetIADS.evaluateContacts(self)
 	self.harmDetection:evaluateContacts()
 	
 	self.logger:printSystemStatus()
+
+	for i = 1, #self.contacts do
+		local contact = self.contacts[i]
+		if contact.endTickCache then
+			contact:endTickCache()
+		end
+	end
 end
 
 function SkynetIADS:cleanAgedTargets()
@@ -543,7 +872,8 @@ end
 -- will start going through the Early Warning Radars and SAM sites to check what targets they have detected
 function SkynetIADS.activate(self)
 	mist.removeFunction(self.ewRadarScanMistTaskID)
-	self.ewRadarScanMistTaskID = mist.scheduleFunction(SkynetIADS.evaluateContacts, {self}, 1, self.contactUpdateInterval)
+	local startTime = self:getEvaluateContactsStartTime()
+	self.ewRadarScanMistTaskID = mist.scheduleFunction(SkynetIADS.evaluateContacts, {self}, startTime, self.contactUpdateInterval)
 	self:buildRadarCoverage()
 end
 
@@ -553,11 +883,18 @@ function SkynetIADS:setupSAMSitesAndThenActivate(setupTime)
 end
 
 function SkynetIADS:deactivate()
+	self.eventHandlerActive = false
+	world.removeEventHandler(self)
 	mist.removeFunction(self.ewRadarScanMistTaskID)
 	mist.removeFunction(self.samSetupMistTaskID)
 	self:deativateSAMSites()
 	self:deactivateEarlyWarningRadars()
 	self:deactivateCommandCenters()
+	self.launcherByUnitName = {}
+	self.launcherByUnitId = {}
+	self.deadSubscribersByName = {}
+	self.deadSubscribersById = {}
+	self.elementsByGroupName = {}
 end
 
 function SkynetIADS:deactivateCommandCenters()
