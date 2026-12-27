@@ -748,6 +748,55 @@ function SkynetIADSAbstractRadarElement:pointDefencesStopActingAsEW()
 end
 
 
+function SkynetIADSAbstractRadarElement:isHARMTrackedByOtherActiveRadar(harmContact)
+	if not harmContact then
+		return false
+	end
+	if harmContact.isExist and not harmContact:isExist() then
+		return true
+	end
+	local updateInterval = (self.iads and self.iads.contactUpdateInterval) or 5
+	local maxExternalTrackAge = math.max(updateInterval * 2, 10)
+	if harmContact.getAge and harmContact:getAge() > maxExternalTrackAge then
+		return false
+	end
+	if not harmContact.getAbstractRadarElementsDetected then
+		return false
+	end
+	local radars = harmContact:getAbstractRadarElementsDetected()
+	if not radars then
+		return false
+	end
+	for i = 1, #radars do
+		local radar = radars[i]
+		if radar and radar ~= self then
+			local isAlive = (not radar.isDestroyed or radar:isDestroyed() == false)
+			local hasPower = (not radar.hasWorkingPowerSource or radar:hasWorkingPowerSource() == true)
+			local hasConnection = (not radar.hasActiveConnectionNode or radar:hasActiveConnectionNode() == true)
+			local isActive = (radar.isActive and radar:isActive() == true)
+			local isEvading = (radar.isDefendingHARM and radar:isDefendingHARM() == true)
+			if isAlive and hasPower and hasConnection and isActive and not isEvading then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function SkynetIADSAbstractRadarElement:areAllTrackedHARMsCoveredByOtherActiveRadars()
+	local hasLiveHARM = false
+	for i = 1, #self.objectsIdentifiedAsHarms do
+		local harm = self.objectsIdentifiedAsHarms[i]
+		if harm and (not harm.isExist or harm:isExist()) then
+			hasLiveHARM = true
+			if not self:isHARMTrackedByOtherActiveRadar(harm) then
+				return false
+			end
+		end
+	end
+	return hasLiveHARM
+end
+
 function SkynetIADSAbstractRadarElement:goDark()
 	if (self:hasWorkingPowerSource() == false) or ( self.aiState == true ) 
 	and (self.harmSilenceID ~= nil or ( self.harmSilenceID == nil and #self:getDetectedTargets() == 0 and self:hasMissilesInFlight() == false) or ( self.harmSilenceID == nil and #self:getDetectedTargets() > 0 and self:hasMissilesInFlight() == false and self:hasRemainingAmmo() == false ) )	
@@ -757,7 +806,7 @@ function SkynetIADSAbstractRadarElement:goDark()
 		end
 		-- point defence will only go live if the Radar Emitting site it is protecting goes dark due to defending against a HARM
 		if (self.harmSilenceID ~= nil) then
-			if #self.objectsIdentifiedAsHarms == 0 or self:getAutonomousState() == true then
+			if #self.objectsIdentifiedAsHarms == 0 or self:getAutonomousState() == true or not self:areAllTrackedHARMsCoveredByOtherActiveRadars() then
 				self:pointDefencesGoLive()
 			else
 				self:pointDefencesGoLiveForTrackedMunitions()
@@ -781,7 +830,10 @@ function SkynetIADSAbstractRadarElement:pointDefencesGoLive()
 	local setActive = false
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
-		if ( pointDefence:getActAsEW() == false ) then
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local hasAmmo = (not pointDefence.hasRemainingAmmo or pointDefence:hasRemainingAmmo() == true)
+		if isAlive and hasPower and hasAmmo and ( pointDefence:getActAsEW() == false ) then
 			setActive = true
 			pointDefence:setActAsEW(true)
 		end
@@ -993,7 +1045,9 @@ function SkynetIADSAbstractRadarElement:stopScanningForHARMs()
 end
 
 function SkynetIADSAbstractRadarElement:goSilentToEvadeHARM(timeToImpact)
-	self:finishHarmDefence(self)
+	mist.removeFunction(self.harmSilenceID)
+	self.harmSilenceID = nil
+	self.harmShutdownTime = 0
 	if ( timeToImpact == nil ) then
 		timeToImpact = 0
 	end
@@ -1027,6 +1081,11 @@ function SkynetIADSAbstractRadarElement.finishHarmDefence(self)
 	mist.removeFunction(self.harmSilenceID)
 	self.harmSilenceID = nil
 	self.harmShutdownTime = 0
+
+	self:cleanUpOldObjectsIdentifiedAsHARMS()
+	if not self:hasActiveIncomingMunitions() then
+		self:pointDefencesStopActingAsEW()
+	end
 	
 	if ( self:getAutonomousState() == true ) then
 		self:goAutonomous()
@@ -1203,10 +1262,12 @@ end
 
 function SkynetIADSAbstractRadarElement:cleanUpOldObjectsIdentifiedAsHARMS()
 	local hadActiveMunitions = (#self.objectsIdentifiedAsHarms > 0) or (#self.objectsIdentifiedAsIncomingMunitions > 0)
+	local isDefending = self:isDefendingHARM()
 	local newHARMS = {}
 	for i = 1, #self.objectsIdentifiedAsHarms do
 		local harmContact = self.objectsIdentifiedAsHarms[i]
-		if harmContact:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge and (not harmContact.isExist or harmContact:isExist()) then
+		local harmAlive = (not harmContact.isExist or harmContact:isExist())
+		if harmAlive and (isDefending or harmContact:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge) then
 			table.insert(newHARMS, harmContact)
 		end
 	end
@@ -1219,6 +1280,12 @@ function SkynetIADSAbstractRadarElement:cleanUpOldObjectsIdentifiedAsHARMS()
 	end
 	self.objectsIdentifiedAsHarms = newHARMS
 	self.objectsIdentifiedAsIncomingMunitions = newMunitions
+	-- If parent is dark defending HARMs and external radar tracking is lost (e.g., co-evasion, destruction, terrain mask), wake PDs
+	if isDefending and #self.pointDefences > 0 and #newHARMS > 0 then
+		if not self:areAllTrackedHARMsCoveredByOtherActiveRadars() then
+			self:pointDefencesGoLive()
+		end
+	end
 	--stop point defences acting as ew (always on) only when previously tracked munitions have all cleared
 	if (#newHARMS == 0 and #newMunitions == 0 and hadActiveMunitions) then
 		self:pointDefencesStopActingAsEW()

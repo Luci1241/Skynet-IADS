@@ -1046,4 +1046,241 @@ function TestWP8AModernization:testStockBigBirdIRISTGunOnlyAndLauncherOnlyUnits(
 	lu.assertNotNil(samTypesDB['Tor-M2K']['launchers']['CH_TorM2K'])
 end
 
+-- =========================================================================
+-- 9. Regression Tests for Stage 2 Pass 1 Finding:
+--    Non-Autonomous SAM / EWR Shutting Down as Sole HARM Tracker Must Wake PD
+--    Without Regressing walder#56 Range-Gating When Tracked Externally or Live
+-- =========================================================================
+function TestWP8AModernization:testSoleTrackerNonAutonomousSAMWakesPDOnHARMShutdownAndPreservesWalder56()
+	-- Rear EWR covers frontline S-400 (within 250 km) so S-400 is non-autonomous (getAutonomousState() == false),
+	-- but small-RCS HARMs at 25 NM are ONLY detected by the frontline S-400 itself.
+	local rearEWUnit = makeMockUnit({
+		name = "EW-REAR-P1",
+		typeName = "1L13 EWR",
+		pos = { x = 150000, y = 10, z = 0 },
+		sensors = makeRadarSensor(250000),
+	})
+	DCSMock.registerUnit(rearEWUnit)
+
+	local s400SR = makeMockUnit({ name = "S400P1-SR", typeName = "S-400 91N6E sr", pos = { x = 0, y = 10, z = 0 }, sensors = makeRadarSensor(300000) })
+	local s400TR = makeMockUnit({ name = "S400P1-TR", typeName = "S-400 92N6E tr", pos = { x = 20, y = 10, z = 0 }, sensors = makeRadarSensor(250000) })
+	local s400LN = makeMockUnit({ name = "S400P1-LN", typeName = "S-400 51P6A ln", pos = { x = 40, y = 10, z = 0 }, ammo = makeMissileAmmo(4, 200000, 30000) })
+	DCSMock.registerGroup(makeMockGroup("SAM-S400P1", { s400SR, s400TR, s400LN }))
+
+	-- Phalanx C-RAM PD: arm_capacity = 2, wake range ~8.2 km at 1150 kt
+	local phalanxUnit = makeMockUnit({
+		name = "CRAM-P1-1",
+		typeName = "HEMTT_C-RAM_Phalanx",
+		pos = { x = 50, y = 10, z = 0 },
+		sensors = makeRadarSensor(10000),
+		ammo = makeShellAmmo(1500),
+	})
+	DCSMock.registerGroup(makeMockGroup("PD-PHALANX-P1", { phalanxUnit }))
+
+	local rearEW = self.iads:addEarlyWarningRadar("EW-REAR-P1")
+	rearEW:setHARMDetectionChance(100)
+	local s400 = self.iads:addSAMSite("SAM-S400P1")
+	s400:setHARMDetectionChance(100)
+	s400:setCanEngageHARM(false) -- rely on Phalanx PD (arm_capacity = 2)
+	local phalanx = self.iads:addSAMSite("PD-PHALANX-P1")
+	s400:addPointDefence(phalanx)
+	self.iads:buildRadarCoverage()
+	s400:goLive()
+
+	lu.assertEquals(s400:getAutonomousState(), false)
+	lu.assertEquals(s400:isActive(), true)
+	lu.assertEquals(phalanx:isActive(), false)
+
+	-- 25 NM (46,300 m), 1150 kt (TTI ~78 s): outside Phalanx ~8.2 km wake envelope, inside TTI lookahead (~24 NM -> use 23 NM / 42,600 m so TTI ~72 s and < 24 NM lookahead)
+	local function makeSoleTrackedHARM(name)
+		return makeMovingContact({
+			name = name,
+			typeName = "AGM_88",
+			objectCategory = Object.Category.WEAPON,
+			desc = {
+				category = Weapon.Category.MISSILE,
+				missileCategory = Weapon.MissileCategory.OTHER,
+				guidance = Weapon.GuidanceType.RADAR_PASSIVE,
+				typeName = "AGM_88",
+			},
+			pos = { x = -42600, y = 10000, z = 0 },
+			headingRad = 0,
+			speedKT = 1150,
+		}, s400)
+	end
+
+	-- Step 1 (walder#56 when parent stays LIVE): 2 HARMs <= Phalanx arm_capacity (2) -> S-400 stays LIVE, Phalanx stays DARK at 23 NM!
+	local h1, h1Obj = makeSoleTrackedHARM("HARM-SOLE-1")
+	local h2, h2Obj = makeSoleTrackedHARM("HARM-SOLE-2")
+	self.iads.harmDetection:setContacts({ h1, h2 })
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(s400:isActive(), true)
+	lu.assertEquals(s400:isDefendingHARM(), false)
+	lu.assertEquals(phalanx:getActAsEW(), false)
+	lu.assertEquals(phalanx:isActive(), false)
+
+	-- Step 2 (Pass 1 failing scenario): 3rd HARM saturates Phalanx arm_capacity (2) -> S-400 executes goSilentToEvadeHARM() -> goDark().
+	-- Because S-400 was the SOLE radar tracking these HARMs, shutting down blinds the IADS, so Phalanx MUST wake immediately!
+	local h3, h3Obj = makeSoleTrackedHARM("HARM-SOLE-3")
+	self.iads.harmDetection:setContacts({ h1, h2, h3 })
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(s400:isDefendingHARM(), true)
+	lu.assertEquals(s400:isActive(), false)
+	lu.assertEquals(phalanx:getActAsEW(), true)
+	lu.assertEquals(phalanx:isActive(), true)
+
+	-- Step 3 (Long flight > 60s maxTargetAge): Advance clock 65 s while HARMs are still alive in flight and S-400 is still dark.
+	-- Phalanx MUST stay awake (not shut down at t=60s before HARMs reach its 10 km radar!).
+	timer._absTime = timer._absTime + 65
+	timer._time = timer._time + 65
+	self.iads.harmDetection:setContacts({})
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(phalanx:getActAsEW(), true)
+	lu.assertEquals(phalanx:isActive(), true)
+
+	-- Step 4 (Clean shutdown after intercept): Once all 3 HARMs are destroyed (isExist() == false), Phalanx goes cleanly back to dark.
+	h1Obj._exist = false
+	h2Obj._exist = false
+	h3Obj._exist = false
+	self.iads.harmDetection:setContacts({})
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(phalanx:getActAsEW(), false)
+	lu.assertEquals(phalanx:isActive(), false)
+end
+
+function TestWP8AModernization:testFrontlineEWRAndExternalTrackerFailoverWakePD()
+	-- Part A: Connected frontline EWR (isAutonomous == false under alive Command Center) as sole tracker of HARM at 23 NM
+	local ccStatic = makeMockUnit({ name = "CC-P1", typeName = "Command Center", pos = { x = 200000, y = 10, z = 0 } })
+	DCSMock.registerUnit(ccStatic)
+	self.iads:addCommandCenter(ccStatic)
+
+	local frontEWUnit = makeMockUnit({
+		name = "EW-FRONT-P1",
+		typeName = "1L13 EWR",
+		pos = { x = 0, y = 10, z = 0 },
+		sensors = makeRadarSensor(200000),
+	})
+	DCSMock.registerUnit(frontEWUnit)
+
+	local ewPDUnit = makeMockUnit({
+		name = "CRAM-EW-1",
+		typeName = "HEMTT_C-RAM_Phalanx",
+		pos = { x = 40, y = 10, z = 0 },
+		sensors = makeRadarSensor(10000),
+		ammo = makeShellAmmo(1500),
+	})
+	DCSMock.registerGroup(makeMockGroup("PD-EW-CRAM", { ewPDUnit }))
+
+	local frontEW = self.iads:addEarlyWarningRadar("EW-FRONT-P1")
+	frontEW:setHARMDetectionChance(100)
+	local ewPD = self.iads:addSAMSite("PD-EW-CRAM")
+	frontEW:addPointDefence(ewPD)
+	self.iads:buildRadarCoverage()
+
+	lu.assertEquals(frontEW:getAutonomousState(), false)
+	lu.assertEquals(frontEW:isActive(), true)
+	lu.assertEquals(ewPD:isActive(), false)
+
+	-- 3 HARMs saturate Phalanx arm_capacity (2) -> frontline EWR shuts down -> PD wakes immediately
+	local ewHarms = {}
+	for i = 1, 3 do
+		local c = makeMovingContact({
+			name = "EW-HARM-" .. i,
+			typeName = "AGM_88",
+			objectCategory = Object.Category.WEAPON,
+			desc = {
+				category = Weapon.Category.MISSILE,
+				missileCategory = Weapon.MissileCategory.OTHER,
+				guidance = Weapon.GuidanceType.RADAR_PASSIVE,
+				typeName = "AGM_88",
+			},
+			pos = { x = -42600, y = 10000, z = 0 },
+			headingRad = 0,
+			speedKT = 1150,
+		}, frontEW)
+		table.insert(ewHarms, c)
+	end
+	self.iads.harmDetection:setContacts(ewHarms)
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(frontEW:isDefendingHARM(), true)
+	lu.assertEquals(frontEW:isActive(), false)
+	lu.assertEquals(ewPD:getActAsEW(), true)
+	lu.assertEquals(ewPD:isActive(), true)
+
+	-- After HARM evasion timer expires and contacts have aged out, finishHarmDefence releases PD cleanly even before EWR goes live
+	timer._absTime = timer._absTime + 120
+	timer._time = timer._time + 120
+	frontEW:finishHarmDefence()
+	lu.assertEquals(ewPD:getActAsEW(), false)
+	lu.assertEquals(ewPD:isActive(), false)
+
+	-- Part B: When an active rear EWR ALSO tracks the HARM while frontline SAM shuts down, PD obeys walder#56 (stays dark at 23 NM),
+	-- then immediately fails over and wakes if the rear EWR loses track (destroyed, dark, or stale > 10s).
+	local rearEW2Unit = makeMockUnit({
+		name = "EW-REAR-P2",
+		typeName = "1L13 EWR",
+		pos = { x = 100000, y = 10, z = 0 },
+		sensors = makeRadarSensor(250000),
+	})
+	DCSMock.registerUnit(rearEW2Unit)
+	local s400SR2 = makeMockUnit({ name = "S400P2-SR", typeName = "S-400 91N6E sr", pos = { x = 0, y = 10, z = 0 }, sensors = makeRadarSensor(300000) })
+	local s400TR2 = makeMockUnit({ name = "S400P2-TR", typeName = "S-400 92N6E tr", pos = { x = 20, y = 10, z = 0 }, sensors = makeRadarSensor(250000) })
+	local s400LN2 = makeMockUnit({ name = "S400P2-LN", typeName = "S-400 51P6A ln", pos = { x = 40, y = 10, z = 0 }, ammo = makeMissileAmmo(4, 200000, 30000) })
+	DCSMock.registerGroup(makeMockGroup("SAM-S400P2", { s400SR2, s400TR2, s400LN2 }))
+	local pd2Unit = makeMockUnit({
+		name = "CRAM-P2-1",
+		typeName = "HEMTT_C-RAM_Phalanx",
+		pos = { x = 60, y = 10, z = 0 },
+		sensors = makeRadarSensor(10000),
+		ammo = makeShellAmmo(1500),
+	})
+	DCSMock.registerGroup(makeMockGroup("PD-PHALANX-P2", { pd2Unit }))
+
+	local rearEW2 = self.iads:addEarlyWarningRadar("EW-REAR-P2")
+	rearEW2:setHARMDetectionChance(100)
+	local s400_2 = self.iads:addSAMSite("SAM-S400P2")
+	s400_2:setHARMDetectionChance(100)
+	s400_2:setCanEngageHARM(false)
+	local pd2 = self.iads:addSAMSite("PD-PHALANX-P2")
+	s400_2:addPointDefence(pd2)
+	self.iads:buildRadarCoverage()
+	s400_2:goLive()
+
+	local sharedHarms = {}
+	for i = 1, 3 do
+		local c = makeMovingContact({
+			name = "SHARED-HARM-" .. i,
+			typeName = "AGM_88",
+			objectCategory = Object.Category.WEAPON,
+			desc = {
+				category = Weapon.Category.MISSILE,
+				missileCategory = Weapon.MissileCategory.OTHER,
+				guidance = Weapon.GuidanceType.RADAR_PASSIVE,
+				typeName = "AGM_88",
+			},
+			pos = { x = -42600, y = 10000, z = 0 },
+			headingRad = 0,
+			speedKT = 1150,
+		}, rearEW2)
+		c:addAbstractRadarElementDetected(s400_2)
+		table.insert(sharedHarms, c)
+	end
+
+	-- S-400 shuts down, but rearEW2 is actively tracking all 3 HARMs -> PD stays concealed at 23 NM (walder#56!)
+	self.iads.harmDetection:setContacts(sharedHarms)
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(s400_2:isDefendingHARM(), true)
+	lu.assertEquals(s400_2:isActive(), false)
+	lu.assertEquals(pd2:getActAsEW(), false)
+	lu.assertEquals(pd2:isActive(), false)
+
+	-- Rear EWR loses track (terrain mask / RCS fade -> 15 seconds pass without refresh) -> PD automatically wakes up!
+	timer._absTime = timer._absTime + 15
+	timer._time = timer._time + 15
+	self.iads.harmDetection:setContacts({})
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(pd2:getActAsEW(), true)
+	lu.assertEquals(pd2:isActive(), true)
+end
+
 end
