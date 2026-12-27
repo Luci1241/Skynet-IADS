@@ -8,18 +8,24 @@ samTypesDB = {
                 ['name'] = {
                     ['NATO'] = 'Tin Shield',
                 },
-			}, 
+			},
 			['p-19 s-125 sr'] = {
 				['name'] = {
 					['NATO'] = 'Flat Face',
 				},
-			},	
+			},
+			['P14_SR'] = {
+				['name'] = {
+					['NATO'] = 'Tall King',
+				},
+			},
+			['EWR P-37 BAR LOCK'] = {
+				['name'] = {
+					['NATO'] = 'Bar Lock',
+				},
+				['fallback_range'] = 350000,
+			},
 		},
-        ['EWR P-37 BAR LOCK'] = {
-            ['Name'] = {
-              ['NATO'] = "Bar lock",
-            },   
-        },
         ['trackingRadar'] = {
             ['RPC_5N62V'] = {
             },
