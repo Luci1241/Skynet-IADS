@@ -757,6 +757,116 @@ function TestWP8AModernization:testCRAMShellAmmoAndARMCapacity()
 	lu.assertEquals(osa:getTotalARMCapacity(), 1)
 end
 
+-- Regression tests for Stage 1 Adversarial Review findings:
+-- (1) Mixed/dry/unpowered PDs must not inflate HARM capacity/ammo in shallIgnoreHARMShutdown()
+-- (2) Transiting cruise missile flying past a frontline PD must release PD back to dark once out of wake envelope
+function TestWP8AModernization:testMixedDryUnpoweredPDsAndTransitingCruiseMissileRelease()
+	local ewUnit = makeMockUnit({
+		name = "EW-S1",
+		typeName = "1L13 EWR",
+		pos = { x = 0, y = 10, z = 0 },
+		sensors = makeRadarSensor(250000),
+	})
+	DCSMock.registerUnit(ewUnit)
+
+	local s400SR = makeMockUnit({ name = "S400S1-SR", typeName = "S-400 91N6E sr", pos = { x = 0, y = 10, z = 0 }, sensors = makeRadarSensor(300000) })
+	local s400TR = makeMockUnit({ name = "S400S1-TR", typeName = "S-400 92N6E tr", pos = { x = 20, y = 10, z = 0 }, sensors = makeRadarSensor(250000) })
+	local s400LN = makeMockUnit({ name = "S400S1-LN", typeName = "S-400 51P6A ln", pos = { x = 40, y = 10, z = 0 }, ammo = makeMissileAmmo(4, 200000, 30000) })
+	DCSMock.registerGroup(makeMockGroup("SAM-S400S1", { s400SR, s400TR, s400LN }))
+
+	-- Dry Tor-M2 (0 missiles, alive hull, can_engage_harm = true) + full Shilka (2000 shells, can_engage_harm = false)
+	local dryTorUnit = makeMockUnit({
+		name = "TOR-DRY-1",
+		typeName = "CHAP_TorM2",
+		pos = { x = 50, y = 10, z = 0 },
+		sensors = makeRadarSensor(25000),
+		ammo = nil,
+	})
+	DCSMock.registerGroup(makeMockGroup("PD-TOR-DRY", { dryTorUnit }))
+
+	local shilkaUnit = makeMockUnit({
+		name = "SHILKA-1",
+		typeName = "ZSU-23-4 Shilka",
+		pos = { x = 60, y = 10, z = 0 },
+		sensors = makeRadarSensor(10000),
+		ammo = makeShellAmmo(2000),
+	})
+	DCSMock.registerGroup(makeMockGroup("PD-SHILKA", { shilkaUnit }))
+
+	local ew = self.iads:addEarlyWarningRadar("EW-S1")
+	local s400 = self.iads:addSAMSite("SAM-S400S1")
+	s400:setCanEngageHARM(false)
+	local dryTor = self.iads:addSAMSite("PD-TOR-DRY")
+	local shilka = self.iads:addSAMSite("PD-SHILKA")
+	s400:addPointDefence(dryTor)
+	s400:addPointDefence(shilka)
+
+	local h1 = makeMovingContact({ name = "H-S1-1", typeName = "AGM_88", objectCategory = Object.Category.WEAPON, desc = { category = Weapon.Category.MISSILE, guidance = Weapon.GuidanceType.RADAR_PASSIVE } })
+	s400:addObjectIdentifiedAsHARM(h1)
+
+	-- Shilka (can_engage_harm = false) must NOT supply HARM ammo, and dry Tor must contribute 0 capacity!
+	lu.assertEquals(s400:pointDefencesHaveRemainingAmmo(1), false)
+	lu.assertEquals(s400:pointDefencesHaveEnoughLaunchers(1), false)
+	lu.assertEquals(s400:shallIgnoreHARMShutdown(), false)
+
+	-- Add a wet Tor-M2 with 6 missiles (arm_capacity = 4) alongside the dry Tor-M2:
+	-- Total HARM capacity MUST be 4 (NOT 4 + 4 = 8!)
+	local wetTorUnit = makeMockUnit({
+		name = "TOR-WET-1",
+		typeName = "CHAP_TorM2",
+		pos = { x = 70, y = 10, z = 0 },
+		sensors = makeRadarSensor(25000),
+		ammo = makeMissileAmmo(6, 12000, 10000),
+	})
+	DCSMock.registerGroup(makeMockGroup("PD-TOR-WET", { wetTorUnit }))
+	local wetTor = self.iads:addSAMSite("PD-TOR-WET")
+	s400:addPointDefence(wetTor)
+
+	lu.assertEquals(s400:pointDefencesHaveRemainingAmmo(6), true)
+	lu.assertEquals(s400:pointDefencesHaveEnoughLaunchers(4), true)
+	lu.assertEquals(s400:pointDefencesHaveEnoughLaunchers(5), false)
+
+	-- Unpowered PD must NOT count toward ammo or launchers
+	local deadPower = makeMockUnit({ name = "PWR-DEAD", typeName = "Generator", exist = false })
+	wetTor:addPowerSource(deadPower)
+	lu.assertEquals(s400:pointDefencesHaveRemainingAmmo(1), false)
+	lu.assertEquals(s400:pointDefencesHaveEnoughLaunchers(1), false)
+
+	-- Restore power for cruise-missile transit test
+	wetTor.powerSources = {}
+	s400.objectsIdentifiedAsHarms = {}
+	self.iads:buildRadarCoverage()
+	s400:goLive()
+
+	-- Transiting JASSM enters within 15 km -> wakes wetTor; then flies past to 30 km (still tracked by EWR, age = 0!)
+	local jassm, jassmObj = makeMovingContact({
+		name = "JASSM-Transit",
+		typeName = "AGM_158B",
+		objectCategory = Object.Category.WEAPON,
+		desc = {
+			category = Weapon.Category.MISSILE,
+			missileCategory = Weapon.MissileCategory.CRUISE,
+			guidance = Weapon.GuidanceType.INS,
+			typeName = "AGM_158B",
+		},
+		pos = { x = -15000, y = 500, z = 0 },
+		headingRad = 0,
+		speedKT = 480,
+	}, ew)
+	self.iads.harmDetection:setContacts({ jassm })
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(wetTor:getActAsEW(), true)
+
+	-- JASSM continues 30 km past the site while EWR keeps refreshing it (age == 0, isExist == true)
+	jassmObj._pos.p.x = 30000
+	jassm.position = jassmObj:getPosition()
+	jassm.lastTimeSeen = timer.getAbsTime()
+	self.iads.harmDetection:setContacts({ jassm })
+	self.iads.harmDetection:evaluateContacts()
+	lu.assertEquals(s400:getNumberOfObjectsIdentifiedAsIncomingMunitions(), 0)
+	lu.assertEquals(wetTor:getActAsEW(), false)
+end
+
 -- =========================================================================
 -- 7. Multi-Radar Warship math.max() Fix
 -- =========================================================================

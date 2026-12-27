@@ -262,7 +262,10 @@ function SkynetIADSAbstractRadarElement:pointDefencesHaveRemainingAmmo(minNumber
 	local remainingEngagements = 0
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
-		if not pointDefence.isDestroyed or pointDefence:isDestroyed() == false then
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local canDefendHARM = (not pointDefence.getCanEngageHARM or pointDefence:getCanEngageHARM() == true)
+		if isAlive and hasPower and canDefendHARM then
 			if pointDefence.getRemainingEngagementAmmo then
 				remainingEngagements = remainingEngagements + pointDefence:getRemainingEngagementAmmo()
 			else
@@ -303,13 +306,21 @@ function SkynetIADSAbstractRadarElement:pointDefencesHaveEnoughLaunchers(minNumb
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
 		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
 		local canDefendHARM = (not pointDefence.getCanEngageHARM or pointDefence:getCanEngageHARM() == true)
-		if isAlive and canDefendHARM then
+		if isAlive and hasPower and canDefendHARM then
+			local pdCapacity = 0
 			if pointDefence.getTotalARMCapacity then
-				totalCapacity = totalCapacity + pointDefence:getTotalARMCapacity()
+				pdCapacity = pointDefence:getTotalARMCapacity()
 			elseif pointDefence.getLaunchers then
-				totalCapacity = totalCapacity + #pointDefence:getLaunchers()
+				pdCapacity = #pointDefence:getLaunchers()
 			end
+			-- Cap each PD's ARM capacity by its actual remaining engagement ammo so dry/low-ammo hulls cannot inflate capacity
+			if pointDefence.getRemainingEngagementAmmo then
+				local pdRemaining = pointDefence:getRemainingEngagementAmmo()
+				pdCapacity = math.min(pdCapacity, pdRemaining)
+			end
+			totalCapacity = totalCapacity + pdCapacity
 		end
 	end
 	return self:hasRequiredNumberOfMissiles(minNumberOfLaunchers, totalCapacity)
@@ -671,6 +682,24 @@ function SkynetIADSAbstractRadarElement:getPointDefenceWakeRangeInMeters(speedKT
 	return math.max(rangeByMultiplier, rangeByLead)
 end
 
+function SkynetIADSAbstractRadarElement:isIncomingMunitionStillThreatening(munitionContact)
+	if not munitionContact then
+		return false
+	end
+	if munitionContact:getAge() >= self.objectsIdentifiedAsHarmsMaxTargetAge then
+		return false
+	end
+	if munitionContact.isExist and not munitionContact:isExist() then
+		return false
+	end
+	if #self.pointDefences == 0 then
+		return false
+	end
+	local speedKT = (munitionContact.getGroundSpeedInKnots and munitionContact:getGroundSpeedInKnots(0)) or 0
+	-- Small 1.15x exit hysteresis prevents boundary flapping while releasing PDs once a transiting cruise missile flies away
+	return self:isMunitionWithinAnyPointDefenceWakeRange(munitionContact, speedKT, 1.15)
+end
+
 function SkynetIADSAbstractRadarElement:hasActiveIncomingMunitions()
 	for i = 1, #self.objectsIdentifiedAsHarms do
 		local harm = self.objectsIdentifiedAsHarms[i]
@@ -680,7 +709,7 @@ function SkynetIADSAbstractRadarElement:hasActiveIncomingMunitions()
 	end
 	for i = 1, #self.objectsIdentifiedAsIncomingMunitions do
 		local munition = self.objectsIdentifiedAsIncomingMunitions[i]
-		if munition and munition:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge and (not munition.isExist or munition:isExist()) then
+		if self:isIncomingMunitionStillThreatening(munition) then
 			return true
 		end
 	end
@@ -790,7 +819,8 @@ function SkynetIADSAbstractRadarElement:pointDefencesGoLiveForMunition(munitionC
 	return setActive
 end
 
-function SkynetIADSAbstractRadarElement:isMunitionWithinAnyPointDefenceWakeRange(munitionContact, speedKT)
+function SkynetIADSAbstractRadarElement:isMunitionWithinAnyPointDefenceWakeRange(munitionContact, speedKT, rangeScale)
+	local scale = rangeScale or 1.0
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
 		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
@@ -805,7 +835,7 @@ function SkynetIADSAbstractRadarElement:isMunitionWithinAnyPointDefenceWakeRange
 				distMeters = self:getDistanceMetersToContact(munitionContact)
 			end
 			if distMeters ~= nil and pointDefence.getPointDefenceWakeRangeInMeters then
-				if distMeters <= pointDefence:getPointDefenceWakeRangeInMeters(speedKT) then
+				if distMeters <= (pointDefence:getPointDefenceWakeRangeInMeters(speedKT) * scale) then
 					return true
 				end
 			end
@@ -1183,7 +1213,7 @@ function SkynetIADSAbstractRadarElement:cleanUpOldObjectsIdentifiedAsHARMS()
 	local newMunitions = {}
 	for i = 1, #self.objectsIdentifiedAsIncomingMunitions do
 		local munitionContact = self.objectsIdentifiedAsIncomingMunitions[i]
-		if munitionContact:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge and (not munitionContact.isExist or munitionContact:isExist()) then
+		if self:isIncomingMunitionStillThreatening(munitionContact) then
 			table.insert(newMunitions, munitionContact)
 		end
 	end
