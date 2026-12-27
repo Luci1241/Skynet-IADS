@@ -130,33 +130,8 @@ samTypesDB['IRIS-T SML'] = {
 	['arm_capacity'] = 2
 }	
 
-samTypesDB['MIM-104_GER'] = {
-	['type'] = 'complex',
-	['searchRadar'] = {
-		['CH_MIM104_ANMPQ53_KAT1'] = {
-			['name'] = {
-				['NATO'] = 'Fire Finder',
-			},
-		},
-	},
-	['misc'] = {
-		['CH_MIM104_ECS_KAT1'] = {
-			['required'] = true,
-		},
-		['CH_MIM104_EPP_KAT1'] = {
-			['required'] = true,
-		},
-	},
-	['launchers'] = {
-		['CH_MIM104_M901_PAC2_KAT1'] = {
-		},		
-	},
-	['name']  = {
-		['NATO'] = 'SAM-10 Guardian'
-	},
-	['harm_detection_chance'] = 95,
-	['can_engage_harm'] = true
-}	
+-- CH_MIM104_*_KAT1 Patriot units are unified under samTypesDB['MIM-104_US']
+-- (identical SAM-10 Guardian metadata) so mixed HEMTT+KAT1 batteries match deterministically.
 
 --[[
 

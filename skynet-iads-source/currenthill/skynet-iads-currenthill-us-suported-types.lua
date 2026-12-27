@@ -103,6 +103,11 @@ samTypesDB['MIM-104_US'] = {
 				['NATO'] = 'Fire Finder',
 			},
 		},
+		['CH_MIM104_ANMPQ53_KAT1'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
 	},
 	['misc'] = {
 		['MIM104_ECS'] = {
@@ -115,6 +120,12 @@ samTypesDB['MIM-104_US'] = {
 			['required'] = true,
 		},
 		['CH_MIM104_EPP'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_ECS_KAT1'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_EPP_KAT1'] = {
 			['required'] = true,
 		},
 	},
@@ -134,6 +145,8 @@ samTypesDB['MIM-104_US'] = {
 		['CH_MIM104_M903_PAC3'] = {
 		},
 		['CH_MIM104_M903_PAC3_HEMTT'] = {
+		},
+		['CH_MIM104_M901_PAC2_KAT1'] = {
 		},
 	},
 	['name']  = {
