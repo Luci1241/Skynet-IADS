@@ -874,4 +874,113 @@ function TestWP8BDCS29PerfSomon:testRedBlueStaggerPerSAMHarmStaggerAndPerTickCon
 	blueIADS:deactivate()
 end
 
+-- =========================================================================
+-- 10. CurrentHill USA Patriot (CH_MIM104_*) & SA-5 P14_SR / Bar Lock DB Entries
+-- =========================================================================
+function TestWP8BDCS29PerfSomon:testCurrentHillUSAPatriotAndSA5TallKingEntries()
+	-- A) Stationary CH USA Patriot (LTAMDS + ANMPQ65 + ANMPQ65A + PAC2 + PAC3 + ECS + EPP)
+	local patStatUnits = {
+		makeMockUnit({ name = "PAT-LTAMDS", typeName = "CH_MIM104_LTAMDS", coalition = coalition.side.BLUE, sensors = makeRadarSensor(180000) }),
+		makeMockUnit({ name = "PAT-MPQ65", typeName = "CH_MIM104_ANMPQ65", coalition = coalition.side.BLUE, sensors = makeRadarSensor(160000) }),
+		makeMockUnit({ name = "PAT-MPQ65A", typeName = "CH_MIM104_ANMPQ65A", coalition = coalition.side.BLUE, sensors = makeRadarSensor(170000) }),
+		makeMockUnit({ name = "PAT-ECS", typeName = "CH_MIM104_ECS", coalition = coalition.side.BLUE }),
+		makeMockUnit({ name = "PAT-EPP", typeName = "CH_MIM104_EPP", coalition = coalition.side.BLUE }),
+		makeMockUnit({ name = "PAT-PAC2", typeName = "CH_MIM104_M903_PAC2", coalition = coalition.side.BLUE, ammo = makeMissileAmmo(4, 160000, 30000) }),
+		makeMockUnit({ name = "PAT-PAC3", typeName = "CH_MIM104_M903_PAC3", coalition = coalition.side.BLUE, ammo = makeMissileAmmo(16, 40000, 24000) }),
+	}
+	DCSMock.registerGroup(makeMockGroup("PATRIOT-CH-STAT", patStatUnits, { coalition = coalition.side.BLUE }))
+
+	-- B) Mobile HEMTT CH USA Patriot
+	local patMobUnits = {
+		makeMockUnit({ name = "PAT-LTAMDS-H", typeName = "CH_MIM104_LTAMDS_HEMTT", coalition = coalition.side.BLUE, sensors = makeRadarSensor(180000) }),
+		makeMockUnit({ name = "PAT-MPQ65-H", typeName = "CH_MIM104_ANMPQ65_HEMTT", coalition = coalition.side.BLUE, sensors = makeRadarSensor(160000) }),
+		makeMockUnit({ name = "PAT-MPQ65A-H", typeName = "CH_MIM104_ANMPQ65A_HEMTT", coalition = coalition.side.BLUE, sensors = makeRadarSensor(170000) }),
+		makeMockUnit({ name = "PAT-PAC2-H", typeName = "CH_MIM104_M903_PAC2_HEMTT", coalition = coalition.side.BLUE, ammo = makeMissileAmmo(4, 160000, 30000) }),
+		makeMockUnit({ name = "PAT-PAC3-H", typeName = "CH_MIM104_M903_PAC3_HEMTT", coalition = coalition.side.BLUE, ammo = makeMissileAmmo(16, 40000, 24000) }),
+	}
+	DCSMock.registerGroup(makeMockGroup("PATRIOT-CH-HEMTT", patMobUnits, { coalition = coalition.side.BLUE }))
+
+	-- C) Legacy unprefixed MIM104_* Patriot still works
+	local patLegacyUnits = {
+		makeMockUnit({ name = "PAT-LEG-SR", typeName = "MIM104_ANMPQ65A", coalition = coalition.side.BLUE, sensors = makeRadarSensor(170000) }),
+		makeMockUnit({ name = "PAT-LEG-LN", typeName = "MIM104_M903_PAC2", coalition = coalition.side.BLUE, ammo = makeMissileAmmo(4, 160000, 30000) }),
+	}
+	DCSMock.registerGroup(makeMockGroup("PATRIOT-LEGACY", patLegacyUnits, { coalition = coalition.side.BLUE }))
+
+	-- D) Point defences (Centurion C-RAM + LAV-AD) link cleanly to CH Patriot
+	local cram = makeMockUnit({ name = "PD-CRAM", typeName = "CH_Centurion_C_RAM", coalition = coalition.side.BLUE, sensors = makeRadarSensor(20000) })
+	local lavad = makeMockUnit({ name = "PD-LAVAD", typeName = "CH_LAVAD", coalition = coalition.side.BLUE, ammo = makeMissileAmmo(8, 5000, 4000) })
+	DCSMock.registerGroup(makeMockGroup("PATRIOT-PD-CRAM", { cram }, { coalition = coalition.side.BLUE }))
+	DCSMock.registerGroup(makeMockGroup("PATRIOT-PD-LAVAD", { lavad }, { coalition = coalition.side.BLUE }))
+
+	local blueIADS = SkynetIADS:create("BLUE-CH-TEST")
+	local statSam = blueIADS:addSAMSite("PATRIOT-CH-STAT")
+	local mobSam = blueIADS:addSAMSite("PATRIOT-CH-HEMTT")
+	local legSam = blueIADS:addSAMSite("PATRIOT-LEGACY")
+	local cramPd = blueIADS:addSAMSite("PATRIOT-PD-CRAM")
+	local lavPd = blueIADS:addSAMSite("PATRIOT-PD-LAVAD")
+
+	lu.assertNotNil(statSam)
+	lu.assertEquals(statSam:getNatoName(), "SAM-10")
+	lu.assertEquals(#statSam:getSearchRadars(), 3)
+	lu.assertEquals(#statSam:getLaunchers(), 2)
+	lu.assertEquals(statSam:getCanEngageHARM(), true)
+
+	lu.assertNotNil(mobSam)
+	lu.assertEquals(mobSam:getNatoName(), "SAM-10")
+	lu.assertEquals(#mobSam:getSearchRadars(), 3)
+	lu.assertEquals(#mobSam:getLaunchers(), 2)
+
+	lu.assertNotNil(legSam)
+	lu.assertEquals(legSam:getNatoName(), "SAM-10")
+
+	statSam:addPointDefence(cramPd)
+	mobSam:addPointDefence(lavPd)
+	lu.assertEquals(#statSam:getPointDefences(), 1)
+	lu.assertEquals(#mobSam:getPointDefences(), 1)
+
+	-- E) Red SA-5 site with P14_SR (Tall King) + RPC_5N62V + S-200_Launcher + UAZ-469
+	local sa5P14Units = {
+		makeMockUnit({ name = "SA5-P14", typeName = "P14_SR", coalition = coalition.side.RED, sensors = makeRadarSensor(350000) }),
+		makeMockUnit({ name = "SA5-TR", typeName = "RPC_5N62V", coalition = coalition.side.RED, sensors = makeRadarSensor(250000) }),
+		makeMockUnit({ name = "SA5-LN", typeName = "S-200_Launcher", coalition = coalition.side.RED, ammo = makeMissileAmmo(6, 250000, 35000) }),
+		makeMockUnit({ name = "SA5-UAZ", typeName = "UAZ-469", coalition = coalition.side.RED }),
+	}
+	DCSMock.registerGroup(makeMockGroup("SA5-TALLKING", sa5P14Units, { coalition = coalition.side.RED }))
+
+	-- F) Red SA-5 site with EWR P-37 BAR LOCK
+	local sa5P37Units = {
+		makeMockUnit({ name = "SA5-P37", typeName = "EWR P-37 BAR LOCK", coalition = coalition.side.RED, sensors = makeRadarSensor(350000) }),
+		makeMockUnit({ name = "SA5-P37-TR", typeName = "RPC_5N62V", coalition = coalition.side.RED, sensors = makeRadarSensor(250000) }),
+		makeMockUnit({ name = "SA5-P37-LN", typeName = "S-200_Launcher", coalition = coalition.side.RED, ammo = makeMissileAmmo(6, 250000, 35000) }),
+	}
+	DCSMock.registerGroup(makeMockGroup("SA5-BARLOCK", sa5P37Units, { coalition = coalition.side.RED }))
+
+	-- G) Standalone P14_SR EWR still registers cleanly as an EWR
+	local standaloneP14 = makeMockUnit({ name = "EWR-P14-SOLO", typeName = "P14_SR", coalition = coalition.side.RED, sensors = makeRadarSensor(350000) })
+	DCSMock.registerGroup(makeMockGroup("EWR-P14-GRP", { standaloneP14 }, { coalition = coalition.side.RED }))
+
+	local redIADS = SkynetIADS:create("RED-SA5-TEST")
+	local sa5Tk = redIADS:addSAMSite("SA5-TALLKING")
+	local sa5Bl = redIADS:addSAMSite("SA5-BARLOCK")
+	local ewP14 = redIADS:addEarlyWarningRadar("EWR-P14-SOLO")
+
+	lu.assertNotNil(sa5Tk)
+	lu.assertEquals(sa5Tk:getNatoName(), "SA-5")
+	lu.assertEquals(#sa5Tk:getSearchRadars(), 1)
+	lu.assertEquals(#sa5Tk:getTrackingRadars(), 1)
+	lu.assertEquals(#sa5Tk:getLaunchers(), 1)
+
+	lu.assertNotNil(sa5Bl)
+	lu.assertEquals(sa5Bl:getNatoName(), "SA-5")
+	lu.assertEquals(#sa5Bl:getSearchRadars(), 1)
+
+	lu.assertNotNil(ewP14)
+	lu.assertEquals(ewP14:getNatoName(), "Tall King")
+	lu.assertEquals(ewP14:getHARMDetectionChance(), 60)
+
+	blueIADS:deactivate()
+	redIADS:deactivate()
+end
+
 end

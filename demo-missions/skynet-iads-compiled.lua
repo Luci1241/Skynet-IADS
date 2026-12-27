@@ -1,4 +1,4 @@
-env.info("--- SKYNET VERSION: Luci1241-3.2.0-retribution | BUILD TIME: 27.12.2026 0939Z ---")
+env.info("--- SKYNET VERSION: Luci1241-3.2.0-retribution | BUILD TIME: 27.12.2026 1933Z ---")
 do
 --this file contains the required units per sam type
 samTypesDB = {	
@@ -9,18 +9,24 @@ samTypesDB = {
                 ['name'] = {
                     ['NATO'] = 'Tin Shield',
                 },
-			}, 
+			},
 			['p-19 s-125 sr'] = {
 				['name'] = {
 					['NATO'] = 'Flat Face',
 				},
-			},	
+			},
+			['P14_SR'] = {
+				['name'] = {
+					['NATO'] = 'Tall King',
+				},
+			},
+			['EWR P-37 BAR LOCK'] = {
+				['name'] = {
+					['NATO'] = 'Bar Lock',
+				},
+				['fallback_range'] = 350000,
+			},
 		},
-        ['EWR P-37 BAR LOCK'] = {
-            ['Name'] = {
-              ['NATO'] = "Bar lock",
-            },   
-        },
         ['trackingRadar'] = {
             ['RPC_5N62V'] = {
             },
@@ -1716,12 +1722,48 @@ samTypesDB['MIM-104_US'] = {
 				['NATO'] = 'Fire Finder',
 			},
 		},
+		['CH_MIM104_ANMPQ65'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_ANMPQ65_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_ANMPQ65A'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_ANMPQ65A_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_LTAMDS'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_LTAMDS_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
 	},
 	['misc'] = {
 		['MIM104_ECS'] = {
 			['required'] = true,
 		},
 		['MIM104_EPP'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_ECS'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_EPP'] = {
 			['required'] = true,
 		},
 	},
@@ -1734,7 +1776,14 @@ samTypesDB['MIM-104_US'] = {
 		},
 		['MIM104_M903_PAC3_HEMTT'] = {
 		},
-		
+		['CH_MIM104_M903_PAC2'] = {
+		},
+		['CH_MIM104_M903_PAC2_HEMTT'] = {
+		},
+		['CH_MIM104_M903_PAC3'] = {
+		},
+		['CH_MIM104_M903_PAC3_HEMTT'] = {
+		},
 	},
 	['name']  = {
 		['NATO'] = 'SAM-10 Guardian'

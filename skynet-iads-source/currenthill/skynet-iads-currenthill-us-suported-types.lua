@@ -73,12 +73,48 @@ samTypesDB['MIM-104_US'] = {
 				['NATO'] = 'Fire Finder',
 			},
 		},
+		['CH_MIM104_ANMPQ65'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_ANMPQ65_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_ANMPQ65A'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_ANMPQ65A_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_LTAMDS'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
+		['CH_MIM104_LTAMDS_HEMTT'] = {
+			['name'] = {
+				['NATO'] = 'Fire Finder',
+			},
+		},
 	},
 	['misc'] = {
 		['MIM104_ECS'] = {
 			['required'] = true,
 		},
 		['MIM104_EPP'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_ECS'] = {
+			['required'] = true,
+		},
+		['CH_MIM104_EPP'] = {
 			['required'] = true,
 		},
 	},
@@ -91,7 +127,14 @@ samTypesDB['MIM-104_US'] = {
 		},
 		['MIM104_M903_PAC3_HEMTT'] = {
 		},
-		
+		['CH_MIM104_M903_PAC2'] = {
+		},
+		['CH_MIM104_M903_PAC2_HEMTT'] = {
+		},
+		['CH_MIM104_M903_PAC3'] = {
+		},
+		['CH_MIM104_M903_PAC3_HEMTT'] = {
+		},
 	},
 	['name']  = {
 		['NATO'] = 'SAM-10 Guardian'
