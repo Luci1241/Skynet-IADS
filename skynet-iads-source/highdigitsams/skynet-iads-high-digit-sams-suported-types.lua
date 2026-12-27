@@ -457,3 +457,48 @@ samTypesDB['EWR Generic radar tower'] = {
 	['searchRadar'] = { ['EWR Generic radar tower'] = { ['name'] = { ['NATO'] = 'Generic EWR' }, ['fallback_range'] = 350000 } },
 	['harm_detection_chance'] = 70
 }
+
+-- HighDigitSAMs / IDF Mods Israel Air Defense (Iron Dome, David's Sling, EL/M-2084 MMR)
+do
+	local elm2084SearchRadars = {
+		['ELM2084_MMR_AD_RT'] = { ['name'] = { ['NATO'] = 'ELM-2084 MMR' }, ['fallback_range'] = 475000 },
+		['ELM2084_MMR_AD_SC'] = { ['name'] = { ['NATO'] = 'ELM-2084 MMR' }, ['fallback_range'] = 650000 },
+		['ELM2084_MMR_WLR'] = { ['name'] = { ['NATO'] = 'ELM-2084 MMR' }, ['fallback_range'] = 160000 },
+	}
+
+	samTypesDB['Iron_Dome'] = {
+		['type'] = 'complex',
+		['searchRadar'] = elm2084SearchRadars,
+		['misc'] = {
+			['Iron_Dome_David_Sling_CP'] = { ['required'] = true },
+		},
+		['launchers'] = {
+			['IRON_DOME_LN'] = {},
+		},
+		['name'] = { ['NATO'] = 'Iron Dome' },
+		['harm_detection_chance'] = 90,
+		['can_engage_harm'] = true,
+		['arm_capacity'] = 4
+	}
+
+	samTypesDB['Davids_Sling'] = {
+		['type'] = 'complex',
+		['searchRadar'] = elm2084SearchRadars,
+		['misc'] = {
+			['Iron_Dome_David_Sling_CP'] = { ['required'] = true },
+		},
+		['launchers'] = {
+			['DAVID_SLING_LN'] = {},
+		},
+		['name'] = { ['NATO'] = "David's Sling" },
+		['harm_detection_chance'] = 95,
+		['can_engage_harm'] = true,
+		['arm_capacity'] = 2
+	}
+
+	samTypesDB['ELM2084_EWR'] = {
+		['type'] = 'ewr',
+		['searchRadar'] = elm2084SearchRadars,
+		['harm_detection_chance'] = 90
+	}
+end

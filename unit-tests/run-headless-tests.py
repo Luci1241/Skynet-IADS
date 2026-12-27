@@ -359,6 +359,7 @@ def syntax_check_all(lua: LuaRuntime) -> int:
     files.append(COMPILED_SCRIPT)
     files.append(UNIT_TESTS_DIR / "test-wp8a-modernization.lua")
     files.append(UNIT_TESTS_DIR / "test-wp8b-dcs29-perf-somon.lua")
+    files.append(UNIT_TESTS_DIR / "test-wp2b-mixed-pd-and-db.lua")
 
     check_fn = lua.eval(
         """
@@ -401,6 +402,7 @@ def run_luaunit_tests(lua: LuaRuntime) -> int:
         UNIT_TESTS_DIR / "test-skynet-iads-harm-detection.lua",
         UNIT_TESTS_DIR / "test-wp8a-modernization.lua",
         UNIT_TESTS_DIR / "test-wp8b-dcs29-perf-somon.lua",
+        UNIT_TESTS_DIR / "test-wp2b-mixed-pd-and-db.lua",
     ]
     for tf in test_files:
         lua.execute(tf.read_text(encoding="utf-8-sig"))

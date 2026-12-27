@@ -14,6 +14,7 @@ $sources = @(
     "$srcDir\currenthill\skynet-iads-currenthill-china-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-germany-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-russia-suported-types.lua",
+    "$srcDir\currenthill\skynet-iads-currenthill-sweden-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-uk-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-us-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-turkey-suported-types.lua",
