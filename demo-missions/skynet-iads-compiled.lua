@@ -1,4 +1,4 @@
-env.info("--- SKYNET VERSION: Luci1241-3.2.0-retribution | BUILD TIME: 27.12.2026 0932Z ---")
+env.info("--- SKYNET VERSION: Luci1241-3.2.0-retribution | BUILD TIME: 27.12.2026 0939Z ---")
 do
 --this file contains the required units per sam type
 samTypesDB = {	
@@ -2423,14 +2423,19 @@ function SkynetIADS:lookupLauncherRecord(initiator)
 	if initiator == nil then
 		return nil
 	end
-	if initiator.getName then
-		local ok, uName = pcall(function() return initiator:getName() end)
+	local initId = initiator.id_
+	if initId ~= nil then
+		local byId = self.launcherByUnitId[initId]
+		if byId then
+			return byId
+		end
+	end
+	local getNameFn = initiator.getName
+	if getNameFn then
+		local ok, uName = pcall(getNameFn, initiator)
 		if ok and uName and self.launcherByUnitName[uName] then
 			return self.launcherByUnitName[uName]
 		end
-	end
-	if initiator.id_ ~= nil and self.launcherByUnitId[initiator.id_] then
-		return self.launcherByUnitId[initiator.id_]
 	end
 	return nil
 end
