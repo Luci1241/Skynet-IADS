@@ -220,6 +220,39 @@ samTypesDB['Buk-M3'] = {
 	['arm_capacity'] = 2
 }	
 
+samTypesDB['CH_9K35'] = {
+	['type'] = 'single',
+	['launchers'] = {
+		['CH_9K35'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'SA-13 Gopher',
+	},
+	['harm_detection_chance'] = 5,
+	['fire_on_march'] = true
+}
+
+samTypesDB['CH_ZSU234'] = {
+	['type'] = 'single',
+	['searchRadar'] = {
+		['CH_ZSU234'] = {
+			['fallback_range'] = 20000,
+		},
+	},
+	['launchers'] = {
+		['CH_ZSU234'] = {
+			['shell_range'] = 2500,
+		},
+	},
+	['name'] = {
+		['NATO'] = 'Shilka',
+	},
+	['harm_detection_chance'] = 10,
+	['fire_on_march'] = true,
+	['shells_per_engagement'] = 40
+}
+
 --[[
 
 --]]

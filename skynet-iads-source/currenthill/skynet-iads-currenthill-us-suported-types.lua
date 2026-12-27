@@ -181,6 +181,21 @@ samTypesDB['NASAMS_CH'] = {
 	['arm_capacity'] = 2
 }	
 
+-- Standalone SHORAD fallback for CH_NASAMS3_LN_AIM9X2 without CH_NASAMS3_SR (e.g. mixed C-RAM + AIM-9X2 PD groups)
+samTypesDB['NASAMS_CH_AIM9X2'] = {
+	['type'] = 'single',
+	['launchers'] = {
+		['CH_NASAMS3_LN_AIM9X2'] = {
+		},
+	},
+	['name'] = {
+		['NATO'] = 'NASAMS AIM-9X',
+	},
+	['harm_detection_chance'] = 15,
+	['can_engage_harm'] = true,
+	['arm_capacity'] = 2
+}
+
 samTypesDB['THAAD'] = {
 	['type'] = 'complex',
 	['searchRadar'] = {

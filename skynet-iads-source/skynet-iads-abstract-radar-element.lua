@@ -831,50 +831,221 @@ function SkynetIADSAbstractRadarElement:setHARMDetectionChance(chance)
 	return self
 end
 
+local function createRadarComponent(unit, class, tableToAdd, unitPerformanceData)
+	local samElement = class:create(unit)
+	if type(unitPerformanceData) == "table" then
+		if unitPerformanceData['fallback_range'] and samElement.setFallbackRange then
+			samElement:setFallbackRange(unitPerformanceData['fallback_range'])
+		end
+		if unitPerformanceData['shell_range'] and samElement.setShellRange then
+			samElement:setShellRange(unitPerformanceData['shell_range'])
+		end
+	end
+	samElement:setupRangeData()
+	table.insert(tableToAdd, samElement)
+end
+
 function SkynetIADSAbstractRadarElement:setupElements()
-	local numUnits = #self:getUnitsToAnalyse()
+	local units = self:getUnitsToAnalyse()
+	local unitTypeNames = {}
+	for i = 1, #units do
+		unitTypeNames[i] = units[i]:getTypeName()
+	end
+
+	self.searchRadars = {}
+	self.trackingRadars = {}
+	self.launchers = {}
+
+	local candidates = {}
 	for typeName, dataType in pairs(SkynetIADS.database) do
-		local hasSearchRadar = false
-		local hasTrackingRadar = false
-		local hasLauncher = false
-		self.searchRadars = {}
-		self.trackingRadars = {}
-		self.launchers = {}
-		for entry, unitData in pairs(dataType) do
-			if entry == 'searchRadar' then
-				self:analyseAndAddUnit(SkynetIADSSAMSearchRadar, self.searchRadars, unitData)
-				hasSearchRadar = true
+		local searchData = type(dataType['searchRadar']) == 'table' and dataType['searchRadar'] or nil
+		local trackData = type(dataType['trackingRadar']) == 'table' and dataType['trackingRadar'] or nil
+		local launchData = type(dataType['launchers']) == 'table' and dataType['launchers'] or nil
+		local miscData = type(dataType['misc']) == 'table' and dataType['misc'] or nil
+
+		local hasSearchRadar = (searchData ~= nil)
+		local hasTrackingRadar = (trackData ~= nil)
+		local hasLauncher = (launchData ~= nil)
+
+		if hasLauncher then
+			local matchedSearch = {}
+			local matchedTrack = {}
+			local matchedLaunch = {}
+			local distinctSet = {}
+			local distinctCount = 0
+			local hasMiscMatch = false
+
+			for i = 1, #units do
+				local uType = unitTypeNames[i]
+				if searchData and searchData[uType] ~= nil then
+					table.insert(matchedSearch, { idx = i, perf = searchData[uType] })
+					if not distinctSet[i] then
+						distinctSet[i] = true
+						distinctCount = distinctCount + 1
+					end
+				end
+				if trackData and trackData[uType] ~= nil then
+					table.insert(matchedTrack, { idx = i, perf = trackData[uType] })
+					if not distinctSet[i] then
+						distinctSet[i] = true
+						distinctCount = distinctCount + 1
+					end
+				end
+				if launchData and launchData[uType] ~= nil then
+					table.insert(matchedLaunch, { idx = i, perf = launchData[uType] })
+					if not distinctSet[i] then
+						distinctSet[i] = true
+						distinctCount = distinctCount + 1
+					end
+				end
+				if miscData and miscData[uType] ~= nil then
+					hasMiscMatch = true
+				end
 			end
-			if entry == 'launchers' then
-				self:analyseAndAddUnit(SkynetIADSSAMLauncher, self.launchers, unitData)
-				hasLauncher = true
-			end
-			if entry == 'trackingRadar' then
-				self:analyseAndAddUnit(SkynetIADSSAMTrackingRadar, self.trackingRadars, unitData)
-				hasTrackingRadar = true
+
+			-- Completeness predicate: SR+TR+LN, SR+LN, TR+LN, or LN-only (EO/IR SHORADs)
+			if (hasLauncher and hasSearchRadar and hasTrackingRadar and #matchedLaunch > 0 and #matchedSearch > 0 and #matchedTrack > 0)
+				or (hasSearchRadar and hasLauncher and hasTrackingRadar == false and #matchedSearch > 0 and #matchedLaunch > 0)
+				or (hasTrackingRadar and hasLauncher and hasSearchRadar == false and #matchedTrack > 0 and #matchedLaunch > 0)
+				or (hasLauncher and hasSearchRadar == false and hasTrackingRadar == false and #matchedLaunch > 0) then
+				local roleMaskScore = (hasTrackingRadar and 4 or 0) + (hasSearchRadar and 2 or 0) + (hasLauncher and 1 or 0)
+				table.insert(candidates, {
+					typeName = typeName,
+					dataType = dataType,
+					matchedSearch = matchedSearch,
+					matchedTrack = matchedTrack,
+					matchedLaunch = matchedLaunch,
+					hasMiscMatch = hasMiscMatch,
+					distinctMatchedUnits = distinctCount,
+					roleMaskScore = roleMaskScore,
+					canEngageHarm = (dataType['can_engage_harm'] == true),
+					harmDetectionChance = dataType['harm_detection_chance'] or 0,
+				})
 			end
 		end
-		
-		--this check ensures a unit or group has all required elements for the specific sam or ew type (including launcher-only EO/IR SHORADs):
-		if (hasLauncher and hasSearchRadar and hasTrackingRadar and #self.launchers > 0 and #self.searchRadars > 0  and #self.trackingRadars > 0 ) 
-			or (hasSearchRadar and hasLauncher and hasTrackingRadar == false and #self.searchRadars > 0 and #self.launchers > 0)
-			or (hasTrackingRadar and hasLauncher and hasSearchRadar == false and #self.trackingRadars > 0 and #self.launchers > 0)
-			or (hasLauncher and hasSearchRadar == false and hasTrackingRadar == false and #self.launchers > 0) then
-			self:setHARMDetectionChance(dataType['harm_detection_chance'])
-			self.dataBaseSupportedTypesCanEngageHARM = dataType['can_engage_harm'] 
-			self.dataBaseSupportedTypesCanFireOnMarch = dataType['fire_on_march'] or false
-			self.armCapacityPerLauncher = dataType['arm_capacity'] or 1
-			if dataType['shells_per_engagement'] and dataType['shells_per_engagement'] > 0 then
-				self.shellsPerEngagement = dataType['shells_per_engagement']
+	end
+
+	if #candidates == 0 then
+		return
+	end
+
+	table.sort(candidates, function(a, b)
+		if a.hasMiscMatch ~= b.hasMiscMatch then
+			return a.hasMiscMatch
+		end
+		if a.distinctMatchedUnits ~= b.distinctMatchedUnits then
+			return a.distinctMatchedUnits > b.distinctMatchedUnits
+		end
+		if a.roleMaskScore ~= b.roleMaskScore then
+			return a.roleMaskScore > b.roleMaskScore
+		end
+		if a.canEngageHarm ~= b.canEngageHarm then
+			return a.canEngageHarm
+		end
+		if a.harmDetectionChance ~= b.harmDetectionChance then
+			return a.harmDetectionChance > b.harmDetectionChance
+		end
+		return a.typeName < b.typeName
+	end)
+
+	local claimedSearch = {}
+	local claimedTrack = {}
+	local claimedLaunch = {}
+
+	local acceptedCount = 0
+	local primaryNatoName = nil
+	local maxHarmDetectionChance = nil
+	local anyCanEngageHARM = false
+	local allFireOnMarch = true
+	local maxArmCapacity = 1
+	local maxShellsPerEngagement = nil
+
+	for c = 1, #candidates do
+		local cand = candidates[c]
+		local newSearch = {}
+		local newTrack = {}
+		local newLaunch = {}
+
+		for i = 1, #cand.matchedSearch do
+			local m = cand.matchedSearch[i]
+			if not claimedSearch[m.idx] then
+				table.insert(newSearch, m)
 			end
-			self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
-			local natoName = dataType['name']['NATO']
-			self:buildNatoName(natoName)
-			if self.iads and self.iads.registerElementLaunchers then
-				self.iads:registerElementLaunchers(self)
+		end
+		for i = 1, #cand.matchedTrack do
+			local m = cand.matchedTrack[i]
+			if not claimedTrack[m.idx] then
+				table.insert(newTrack, m)
 			end
-			break
-		end	
+		end
+		for i = 1, #cand.matchedLaunch do
+			local m = cand.matchedLaunch[i]
+			if not claimedLaunch[m.idx] then
+				table.insert(newLaunch, m)
+			end
+		end
+
+		if (#newSearch + #newTrack + #newLaunch) > 0 then
+			acceptedCount = acceptedCount + 1
+			for i = 1, #newSearch do
+				local m = newSearch[i]
+				claimedSearch[m.idx] = true
+				createRadarComponent(units[m.idx], SkynetIADSSAMSearchRadar, self.searchRadars, m.perf)
+			end
+			for i = 1, #newTrack do
+				local m = newTrack[i]
+				claimedTrack[m.idx] = true
+				createRadarComponent(units[m.idx], SkynetIADSSAMTrackingRadar, self.trackingRadars, m.perf)
+			end
+			for i = 1, #newLaunch do
+				local m = newLaunch[i]
+				claimedLaunch[m.idx] = true
+				createRadarComponent(units[m.idx], SkynetIADSSAMLauncher, self.launchers, m.perf)
+			end
+
+			local dt = cand.dataType
+			if primaryNatoName == nil and dt['name'] and dt['name']['NATO'] then
+				primaryNatoName = dt['name']['NATO']
+			end
+			local harmChance = dt['harm_detection_chance']
+			if harmChance ~= nil and (maxHarmDetectionChance == nil or harmChance > maxHarmDetectionChance) then
+				maxHarmDetectionChance = harmChance
+			end
+			if dt['can_engage_harm'] == true then
+				anyCanEngageHARM = true
+			end
+			if dt['fire_on_march'] ~= true then
+				allFireOnMarch = false
+			end
+			local armCap = dt['arm_capacity'] or 1
+			if armCap > maxArmCapacity then
+				maxArmCapacity = armCap
+			end
+			local shells = dt['shells_per_engagement']
+			if shells and shells > 0 and (maxShellsPerEngagement == nil or shells > maxShellsPerEngagement) then
+				maxShellsPerEngagement = shells
+			end
+		end
+	end
+
+	if acceptedCount > 0 then
+		if maxHarmDetectionChance ~= nil then
+			self:setHARMDetectionChance(maxHarmDetectionChance)
+		end
+		self.dataBaseSupportedTypesCanEngageHARM = anyCanEngageHARM
+		self.dataBaseSupportedTypesCanFireOnMarch = allFireOnMarch
+		self.armCapacityPerLauncher = maxArmCapacity
+		if maxShellsPerEngagement ~= nil then
+			self.shellsPerEngagement = maxShellsPerEngagement
+		end
+		self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
+		if primaryNatoName ~= nil then
+			self:buildNatoName(primaryNatoName)
+		end
+		if (#self.launchers > 0 or #self.searchRadars > 0 or #self.trackingRadars > 0)
+			and self.iads and self.iads.registerElementLaunchers then
+			self.iads:registerElementLaunchers(self)
+		end
 	end
 end
 

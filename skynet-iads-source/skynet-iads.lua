@@ -19,6 +19,9 @@ function SkynetIADS:create(name)
 	iads.ewRadarScanMistTaskID = nil
 	iads.coalition = nil
 	iads.contacts = {}
+	iads.contactsByName = {}
+	iads.contactsIndexRef = iads.contacts
+	iads.contactsIndexedLen = 0
 	iads.maxTargetAge = 32
 	iads.name = name
 	iads.harmDetection = SkynetIADSHARMDetection:create(iads)
@@ -707,15 +710,44 @@ function SkynetIADS.evaluateContacts(self)
 	end
 end
 
+function SkynetIADS:ensureContactsIndex()
+	if type(self.contacts) ~= "table" then
+		self.contacts = {}
+	end
+	if self.contactsByName == nil or self.contactsIndexRef ~= self.contacts or self.contactsIndexedLen ~= #self.contacts then
+		local byName = {}
+		for i = 1, #self.contacts do
+			local c = self.contacts[i]
+			if c and c.getName then
+				local cName = c:getName()
+				if cName ~= nil then
+					byName[cName] = c
+				end
+			end
+		end
+		self.contactsByName = byName
+		self.contactsIndexRef = self.contacts
+		self.contactsIndexedLen = #self.contacts
+	end
+end
+
 function SkynetIADS:cleanAgedTargets()
 	local contactsToKeep = {}
+	local contactsByNameToKeep = {}
 	for i = 1, #self.contacts do
 		local contact = self.contacts[i]
 		if contact:getAge() < self.maxTargetAge then
 			table.insert(contactsToKeep, contact)
+			local contactName = contact and contact.getName and contact:getName() or nil
+			if contactName ~= nil then
+				contactsByNameToKeep[contactName] = contact
+			end
 		end
 	end
 	self.contacts = contactsToKeep
+	self.contactsByName = contactsByNameToKeep
+	self.contactsIndexRef = self.contacts
+	self.contactsIndexedLen = #self.contacts
 end
 
 --TODO unit test this method:
@@ -837,23 +869,24 @@ function SkynetIADS:buildRadarCoverageForEarlyWarningRadar(ewRadar)
 end
 
 function SkynetIADS:mergeContact(contact)
-	local existingContact = false
-	for i = 1, #self.contacts do
-		local iadsContact = self.contacts[i]
-		if iadsContact:getName() == contact:getName() then
-			iadsContact:refresh()
-			--these contacts are used in the logger we set a kown harm state of a contact coming from a SAM site. So the logger will show them als HARMs
-			contact:setHARMState(iadsContact:getHARMState())
-			local radars = contact:getAbstractRadarElementsDetected()
-			for j = 1, #radars do
-				local radar = radars[j]
-				iadsContact:addAbstractRadarElementDetected(radar)
-			end
-			existingContact = true
+	self:ensureContactsIndex()
+	local contactName = contact and contact.getName and contact:getName() or nil
+	local iadsContact = contactName ~= nil and self.contactsByName[contactName] or nil
+	if iadsContact ~= nil then
+		iadsContact:refresh()
+		--these contacts are used in the logger we set a kown harm state of a contact coming from a SAM site. So the logger will show them als HARMs
+		contact:setHARMState(iadsContact:getHARMState())
+		local radars = contact:getAbstractRadarElementsDetected()
+		for j = 1, #radars do
+			local radar = radars[j]
+			iadsContact:addAbstractRadarElementDetected(radar)
 		end
-	end
-	if existingContact == false then
+	else
 		table.insert(self.contacts, contact)
+		if contactName ~= nil then
+			self.contactsByName[contactName] = contact
+		end
+		self.contactsIndexedLen = #self.contacts
 	end
 end
 
