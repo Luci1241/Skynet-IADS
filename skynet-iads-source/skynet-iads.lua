@@ -20,8 +20,11 @@ function SkynetIADS:create(name)
 	iads.coalition = nil
 	iads.contacts = {}
 	iads.contactsByName = {}
+	iads.contactsIndexByName = {}
 	iads.contactsIndexRef = iads.contacts
 	iads.contactsIndexedLen = 0
+	iads.contactsFirstRef = nil
+	iads.contactsLastRef = nil
 	iads.maxTargetAge = 32
 	iads.name = name
 	iads.harmDetection = SkynetIADSHARMDetection:create(iads)
@@ -710,44 +713,71 @@ function SkynetIADS.evaluateContacts(self)
 	end
 end
 
+function SkynetIADS:rebuildContactsIndex()
+	if type(self.contacts) ~= "table" then
+		self.contacts = {}
+	end
+	local byName = {}
+	local indexByName = {}
+	for i, c in pairs(self.contacts) do
+		if type(i) == "number" and c and c.getName then
+			local cName = c:getName()
+			if cName ~= nil then
+				byName[cName] = c
+				indexByName[cName] = i
+			end
+		end
+	end
+	local len = #self.contacts
+	self.contactsByName = byName
+	self.contactsIndexByName = indexByName
+	self.contactsIndexRef = self.contacts
+	self.contactsIndexedLen = len
+	self.contactsFirstRef = len > 0 and self.contacts[1] or nil
+	self.contactsLastRef = len > 0 and self.contacts[len] or nil
+end
+
 function SkynetIADS:ensureContactsIndex()
 	if type(self.contacts) ~= "table" then
 		self.contacts = {}
 	end
-	if self.contactsByName == nil or self.contactsIndexRef ~= self.contacts or self.contactsIndexedLen ~= #self.contacts then
-		local byName = {}
-		for i = 1, #self.contacts do
-			local c = self.contacts[i]
-			if c and c.getName then
-				local cName = c:getName()
-				if cName ~= nil then
-					byName[cName] = c
-				end
-			end
-		end
-		self.contactsByName = byName
-		self.contactsIndexRef = self.contacts
-		self.contactsIndexedLen = #self.contacts
+	local len = #self.contacts
+	local firstRef = len > 0 and self.contacts[1] or nil
+	local lastRef = len > 0 and self.contacts[len] or nil
+	if self.contactsByName == nil
+		or self.contactsIndexByName == nil
+		or self.contactsIndexRef ~= self.contacts
+		or self.contactsIndexedLen ~= len
+		or self.contactsFirstRef ~= firstRef
+		or self.contactsLastRef ~= lastRef then
+		self:rebuildContactsIndex()
 	end
 end
 
 function SkynetIADS:cleanAgedTargets()
 	local contactsToKeep = {}
 	local contactsByNameToKeep = {}
+	local contactsIndexByNameToKeep = {}
 	for i = 1, #self.contacts do
 		local contact = self.contacts[i]
-		if contact:getAge() < self.maxTargetAge then
+		if contact and contact:getAge() < self.maxTargetAge then
 			table.insert(contactsToKeep, contact)
-			local contactName = contact and contact.getName and contact:getName() or nil
+			local idx = #contactsToKeep
+			local contactName = contact.getName and contact:getName() or nil
 			if contactName ~= nil then
 				contactsByNameToKeep[contactName] = contact
+				contactsIndexByNameToKeep[contactName] = idx
 			end
 		end
 	end
+	local newLen = #contactsToKeep
 	self.contacts = contactsToKeep
 	self.contactsByName = contactsByNameToKeep
+	self.contactsIndexByName = contactsIndexByNameToKeep
 	self.contactsIndexRef = self.contacts
-	self.contactsIndexedLen = #self.contacts
+	self.contactsIndexedLen = newLen
+	self.contactsFirstRef = newLen > 0 and self.contacts[1] or nil
+	self.contactsLastRef = newLen > 0 and self.contacts[newLen] or nil
 end
 
 --TODO unit test this method:
@@ -871,7 +901,23 @@ end
 function SkynetIADS:mergeContact(contact)
 	self:ensureContactsIndex()
 	local contactName = contact and contact.getName and contact:getName() or nil
-	local iadsContact = contactName ~= nil and self.contactsByName[contactName] or nil
+	local iadsContact = nil
+	if contactName ~= nil then
+		local idx = self.contactsIndexByName[contactName]
+		local candidate = self.contactsByName[contactName]
+		if candidate ~= nil then
+			if idx ~= nil and self.contacts[idx] == candidate then
+				iadsContact = candidate
+			else
+				self:rebuildContactsIndex()
+				idx = self.contactsIndexByName[contactName]
+				candidate = self.contactsByName[contactName]
+				if candidate ~= nil and idx ~= nil and self.contacts[idx] == candidate then
+					iadsContact = candidate
+				end
+			end
+		end
+	end
 	if iadsContact ~= nil then
 		iadsContact:refresh()
 		--these contacts are used in the logger we set a kown harm state of a contact coming from a SAM site. So the logger will show them als HARMs
@@ -882,11 +928,16 @@ function SkynetIADS:mergeContact(contact)
 			iadsContact:addAbstractRadarElementDetected(radar)
 		end
 	else
-		table.insert(self.contacts, contact)
+		local insertIdx = #self.contacts + 1
+		self.contacts[insertIdx] = contact
+		local newLen = #self.contacts
 		if contactName ~= nil then
 			self.contactsByName[contactName] = contact
+			self.contactsIndexByName[contactName] = insertIdx
 		end
-		self.contactsIndexedLen = #self.contacts
+		self.contactsIndexedLen = newLen
+		self.contactsFirstRef = newLen > 0 and self.contacts[1] or nil
+		self.contactsLastRef = newLen > 0 and self.contacts[newLen] or nil
 	end
 end
 

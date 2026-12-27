@@ -419,6 +419,7 @@ function TestWP2BMixedPDAndDB:testHDSIsraelDBLookups()
 		local ewr = iads:addEarlyWarningRadar(spec.name)
 		lu.assertEquals(#ewr:getSearchRadars(), 1)
 		lu.assertEquals(ewr:getNatoName(), "ELM-2084 MMR")
+		lu.assertEquals(ewr:getHARMDetectionChance(), 90)
 		lu.assertEquals(ewr:getSearchRadars()[1]:getMaxRangeFindingTarget(), spec.expectedRange)
 	end
 
@@ -502,6 +503,7 @@ function TestWP2BMixedPDAndDB:testCHSwedenDBLookups()
 		local ewr = iads:addEarlyWarningRadar(spec.name)
 		lu.assertEquals(#ewr:getSearchRadars(), 1)
 		lu.assertEquals(ewr:getNatoName(), "UndE 23")
+		lu.assertEquals(ewr:getHARMDetectionChance(), 70)
 		lu.assertEquals(ewr:getSearchRadars()[1]:getMaxRangeFindingTarget(), 300000)
 	end
 
@@ -657,7 +659,66 @@ function TestWP2BMixedPDAndDB:testO1MergeContactCleanAgedAndExternalResetSafety(
 	lu.assertEquals(#iads:getContacts(), 2)
 	lu.assertEquals(iads.contactsByName["TARGET-99"], reinserted99)
 
+	-- In-place overwrite (iads.contacts[1] = cB): preserves table ref and #contacts
+	-- Must neither duplicate BRAVO nor merge ALPHA into removed ghost cA
+	iads.contacts = {}
+	local cA = makeContact("ALPHA", radar1, 30000)
+	local cB = makeContact("BRAVO", radar1, 31000)
+	iads:mergeContact(cA)
+	local cARefreshesBefore = cA.numOfTimesRefreshed
+	iads.contacts[1] = cB
+	local cB2 = makeContact("BRAVO", radar2, 31500)
+	timer._absTime = 1045
+	iads:mergeContact(cB2)
+	lu.assertEquals(#iads:getContacts(), 1)
+	lu.assertEquals(iads.contacts[1], cB)
+	lu.assertEquals(#cB:getAbstractRadarElementsDetected(), 2)
+	local cA2 = makeContact("ALPHA", radar2, 30500)
+	iads:mergeContact(cA2)
+	lu.assertEquals(#iads:getContacts(), 2)
+	lu.assertEquals(cA.numOfTimesRefreshed, cARefreshesBefore)
+	lu.assertEquals(iads.contactsByName["ALPHA"], cA2)
+
+	-- Lua 5.1 nil hole at slot 1 (iads.contacts[1] = nil): #contacts stays 2
+	-- Re-merging H1 must NOT refresh removed ghost h1, and must insert h1New cleanly
+	iads.contacts = {}
+	local h1 = makeContact("HOLE-1", radar1, 40000)
+	local h2 = makeContact("HOLE-2", radar1, 41000)
+	iads:mergeContact(h1)
+	iads:mergeContact(h2)
+	local h1RefreshesBefore = h1.numOfTimesRefreshed
+	iads.contacts[1] = nil
+	local h1New = makeContact("HOLE-1", radar2, 40500)
+	timer._absTime = 1050
+	iads:mergeContact(h1New)
+	lu.assertEquals(h1.numOfTimesRefreshed, h1RefreshesBefore)
+	lu.assertEquals(iads.contactsByName["HOLE-1"], h1New)
+	lu.assertEquals(iads.contacts[iads.contactsIndexByName["HOLE-1"]], h1New)
+
+	-- Lua 5.1 nil hole in middle slot (iads.contacts[2] = nil out of 3): head/tail refs unchanged
+	-- O(1) slot verification self.contacts[idx] == candidate catches mismatch and rebuilds
+	iads.contacts = {}
+	local m1 = makeContact("MID-1", radar1, 50000)
+	local m2 = makeContact("MID-2", radar1, 51000)
+	local m3 = makeContact("MID-3", radar1, 52000)
+	iads:mergeContact(m1)
+	iads:mergeContact(m2)
+	iads:mergeContact(m3)
+	local m2RefreshesBefore = m2.numOfTimesRefreshed
+	iads.contacts[2] = nil
+	local m2New = makeContact("MID-2", radar2, 51500)
+	timer._absTime = 1055
+	iads:mergeContact(m2New)
+	lu.assertEquals(m2.numOfTimesRefreshed, m2RefreshesBefore)
+	lu.assertEquals(iads.contactsByName["MID-2"], m2New)
+	lu.assertEquals(iads.contacts[iads.contactsIndexByName["MID-2"]], m2New)
+	iads:cleanAgedTargets()
+	lu.assertEquals(#iads:getContacts(), 3)
+
 	-- Defensive nil-name contact does not raise "table index is nil"
+	iads.contacts = {}
+	iads:mergeContact(makeContact("KEEP-1", radar1, 60000))
+	iads:mergeContact(makeContact("KEEP-2", radar1, 61000))
 	local nilNameContact = {
 		getName = function() return nil end,
 		getAge = function() return 0 end,
