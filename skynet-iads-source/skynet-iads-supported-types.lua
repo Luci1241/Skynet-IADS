@@ -45,6 +45,7 @@ samTypesDB = {
 				['name'] = {
 					['NATO'] = 'Big Bird',
 				},
+				['fallback_range'] = 160000,
 			},
 			['S-300PS 40B6MD sr_19J6'] = {
 				['name'] = {
@@ -257,7 +258,8 @@ samTypesDB = {
 			},
 		},
 		['can_engage_harm'] = true,
-		['harm_detection_chance'] = 90
+		['harm_detection_chance'] = 90,
+		['arm_capacity'] = 2
 	},	
 	['2S6 Tunguska'] = {
 		['type'] = 'single',
@@ -335,7 +337,8 @@ samTypesDB = {
 		},
 		['harm_detection_chance'] = 90,
 		['can_engage_harm'] = true,
-		['fire_on_march'] = true
+		['fire_on_march'] = true,
+		['arm_capacity'] = 2
 		
 	},
 	['Gepard'] = {
@@ -409,16 +412,20 @@ samTypesDB = {
 		['type'] = 'single',
 		['searchRadar'] = {
 			['HEMTT_C-RAM_Phalanx'] = {
+				['fallback_range'] = 10000,
 			},
 		},
 		['launchers'] = {
 			['HEMTT_C-RAM_Phalanx'] = {
+				['shell_range'] = 2000,
 			},
 		},
 		['name'] = {
 			['NATO'] = 'Phalanx',
 		},
-		['harm_detection_chance'] = 10
+		['harm_detection_chance'] = 40,
+		['can_engage_harm'] = true,
+		['arm_capacity'] = 2
 	},	
 	['CHAP_Tor-M2'] = {
 		['type'] = 'single',
@@ -427,7 +434,8 @@ samTypesDB = {
 		['name'] = { ['NATO'] = 'SA-15 Gauntlet' },
 		['harm_detection_chance'] = 90,
 		['can_engage_harm'] = true,
-		['fire_on_march'] = true
+		['fire_on_march'] = true,
+		['arm_capacity'] = 4
 	},
 	['CHAP_Pantsir-S1'] = {
 		['type'] = 'single',
@@ -436,28 +444,31 @@ samTypesDB = {
 		['name'] = { ['NATO'] = 'SA-22 Greyhound' },
 		['harm_detection_chance'] = 90,
 		['can_engage_harm'] = true,
-		['fire_on_march'] = true
+		['fire_on_march'] = true,
+		['arm_capacity'] = 4
 	},
 	['CHAP_IRIS-T_SLM'] = {
 		['type'] = 'complex',
-		['searchRadar'] = { ['CHAP_IRISTSLM_STR'] = { ['name'] = { ['NATO'] = 'IRIS-T SLM TRML-4D' } } },
+		['searchRadar'] = { ['CHAP_IRISTSLM_STR'] = { ['name'] = { ['NATO'] = 'IRIS-T SLM TRML-4D' }, ['fallback_range'] = 250000 } },
 		['launchers'] = { ['CHAP_IRISTSLM_LN'] = {} },
 		['misc'] = { ['CHAP_IRISTSLM_CP'] = { ['required'] = true } },
 		['name'] = { ['NATO'] = 'IRIS-T SLM' },
 		['harm_detection_chance'] = 95,
-		['can_engage_harm'] = true
+		['can_engage_harm'] = true,
+		['arm_capacity'] = 2
 	},
 	['CHAP_PGZ-09'] = {
 		['type'] = 'single',
 		['searchRadar'] = { ['CHAP_PGZ09'] = {} },
-		['launchers'] = { ['CHAP_PGZ09'] = {} },
+		['launchers'] = { ['CHAP_PGZ09'] = { ['shell_range'] = 4000 } },
 		['name'] = { ['NATO'] = 'PGZ-09' },
-		['harm_detection_chance'] = 30
+		['harm_detection_chance'] = 30,
+		['fire_on_march'] = true
 	},
 	['SON-9'] = {
 		['type'] = 'complex',
-		['searchRadar'] = { ['SON_9'] = { ['name'] = { ['NATO'] = 'Fire Can' } } },
-		['launchers'] = { ['KS-19'] = {}, ['S-60_Type59_Artillery'] = {} },
+		['searchRadar'] = { ['SON_9'] = { ['name'] = { ['NATO'] = 'Fire Can' }, ['fallback_range'] = 55000 } },
+		['launchers'] = { ['KS-19'] = { ['shell_range'] = 20000 }, ['S-60_Type59_Artillery'] = { ['shell_range'] = 5000 } },
 		['name'] = { ['NATO'] = 'Fire Can' },
 		['harm_detection_chance'] = 15
 	},

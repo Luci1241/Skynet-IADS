@@ -5,17 +5,22 @@ samTypesDB['2S38'] = {
 	['type'] = 'single',
 	['searchRadar'] = {
 		['CH_2S38'] = {
+			['fallback_range'] = 12000,
 		},
 	},
 	['launchers'] = {
 		['CH_2S38'] = {
+			['shell_range'] = 5000,
 		},
 	},
 	['name'] = {
 		['NATO'] = '2S38',
 	},
 	['harm_detection_chance'] = 5,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 2,
+	['shells_per_engagement'] = 20
 	
 }
 
@@ -23,17 +28,22 @@ samTypesDB['2S38_LG'] = {
 	['type'] = 'single',
 	['searchRadar'] = {
 		['CH_2S38_LG'] = {
+			['fallback_range'] = 12000,
 		},
 	},
 	['launchers'] = {
 		['CH_2S38_LG'] = {
+			['shell_range'] = 8000,
 		},
 	},
 	['name'] = {
 		['NATO'] = '2S38',
 	},
 	['harm_detection_chance'] = 5,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 2,
+	['shells_per_engagement'] = 20
 	
 }
 
@@ -51,7 +61,9 @@ samTypesDB['Pantsir-S1'] = {
 		['NATO'] = 'SA-22 Greyhound',
 	},
 	['harm_detection_chance'] = 75,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 4
 	
 }
 
@@ -60,16 +72,22 @@ samTypesDB['Pantsir-S2'] = {
 	['searchRadar'] = {
 		['PantsirS2'] = {
 		},
+		['CH_PantsirS2'] = {
+		},
 	},
 	['launchers'] = {
 		['PantsirS2'] = {
+		},
+		['CH_PantsirS2'] = {
 		},
 	},
 	['name'] = {
 		['NATO'] = 'SA-22 Greyhound',
 	},
 	['harm_detection_chance'] = 75,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 4
 	
 }
 
@@ -87,7 +105,9 @@ samTypesDB['Tor-M2'] = {
 		['NATO'] = 'SA-15C "Gauntlet',
 	},
 	['harm_detection_chance'] = 80,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 4
 	
 }
 
@@ -96,16 +116,22 @@ samTypesDB['Tor-M2K'] = {
 	['searchRadar'] = {
 		['TorM2K'] = {
 		},
+		['CH_TorM2K'] = {
+		},
 	},
 	['launchers'] = {
 		['TorM2K'] = {
+		},
+		['CH_TorM2K'] = {
 		},
 	},
 	['name'] = {
 		['NATO'] = 'SA-15D "Gauntlet',
 	},
 	['harm_detection_chance'] = 80,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 4
 	
 }
 
@@ -123,7 +149,9 @@ samTypesDB['Tor-M2M'] = {
 		['NATO'] = 'SA-15E "Gauntlet',
 	},
 	['harm_detection_chance'] = 85,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 4
 	
 }
 
@@ -156,7 +184,8 @@ samTypesDB['S-350'] = {
 		['NATO'] = 'SA-27 Sizzler'
 	},
 	['harm_detection_chance'] = 95,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['arm_capacity'] = 2
 }	
 
 samTypesDB['Buk-M3'] = {
@@ -187,7 +216,8 @@ samTypesDB['Buk-M3'] = {
 		['NATO'] = 'SA-27 Gollum'
 	},
 	['harm_detection_chance'] = 92,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['arm_capacity'] = 2
 }	
 
 --[[

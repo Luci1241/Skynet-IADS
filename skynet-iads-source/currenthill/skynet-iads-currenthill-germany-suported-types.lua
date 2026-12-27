@@ -15,7 +15,9 @@ samTypesDB['FlaRakRad'] = {
 		['NATO'] = 'FlaRakRad',
 	},
 	['harm_detection_chance'] = 32,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 2
 	
 }
 
@@ -23,17 +25,21 @@ samTypesDB['Skynex SPAAG'] = {
 	['type'] = 'single',
 	['searchRadar'] = {
 		['CH_SkynexHX'] = {
+			['fallback_range'] = 50000,
 		},
 	},
 	['launchers'] = {
 		['CH_SkynexHX'] = {
+			['shell_range'] = 3500,
 		},
 	},
 	['name'] = {
 		['NATO'] = 'Skynex SPAAGM',
 	},
 	['harm_detection_chance'] = 22,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 3
 	
 }
 
@@ -42,6 +48,7 @@ samTypesDB['Wiesel Ozelot'] = {
 	['searchRadar'] = {
 		['CH_Wiesel2Ozelot'] = {
 			['trackingRadar'] = true,
+			['fallback_range'] = 20000,
 		},
 	},
 	['launchers'] = {
@@ -52,7 +59,8 @@ samTypesDB['Wiesel Ozelot'] = {
 		['NATO'] = 'Ozelot',
 	},
 	['harm_detection_chance'] = 5,
-	['can_engage_harm'] = false
+	['can_engage_harm'] = false,
+	['fire_on_march'] = true
 	
 }
 
@@ -60,10 +68,12 @@ samTypesDB['Boxer SPAAGM'] = {
 	['type'] = 'single',
 	['searchRadar'] = {
 		['CH_BoxerSkyranger'] = {
+			['fallback_range'] = 20000,
 		},
 	},
 	['launchers'] = {
 		['CH_BoxerSkyranger'] = {
+			['shell_range'] = 3000,
 		},
 	},
 	['name'] = {
@@ -71,7 +81,8 @@ samTypesDB['Boxer SPAAGM'] = {
 	},
 	['harm_detection_chance'] = 30,
 	['can_engage_harm'] = true,
-	['fire_on_march'] = true
+	['fire_on_march'] = true,
+	['arm_capacity'] = 2
 	
 }
 
@@ -79,23 +90,27 @@ samTypesDB['Skynex C-RAM'] = {
 	['type'] = 'complex',
 	['searchRadar'] = {
 		['CH_Skyshield_FCU'] = {
+			['fallback_range'] = 20000,
 		},
 	},
 	['launchers'] = {
 		['CH_Skyshield_Gun'] = {
+			['shell_range'] = 3500,
 		},
 	},
 	['name']  = {
 		['NATO'] = 'Skynex C-RAM'
 	},
 	['harm_detection_chance'] = 28,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['arm_capacity'] = 3
 }	
 
 samTypesDB['IRIS-T SML'] = {
 	['type'] = 'complex',
 	['searchRadar'] = {
 		['CH_TRML4D'] = {
+			['fallback_range'] = 250000,
 		},
 	},
 	['misc'] = {
@@ -111,7 +126,8 @@ samTypesDB['IRIS-T SML'] = {
 		['NATO'] = 'IRIS-T SLM'
 	},
 	['harm_detection_chance'] = 79,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['arm_capacity'] = 2
 }	
 
 samTypesDB['MIM-104_GER'] = {

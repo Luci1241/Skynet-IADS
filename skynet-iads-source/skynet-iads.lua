@@ -348,12 +348,16 @@ function SkynetIADS.evaluateContacts(self)
 	for samName, samToTrigger in pairs(samSitesToTrigger) do
 		for j = 1, #self.contacts do
 			local contact = self.contacts[j]
-			-- the DCS Radar only returns enemy aircraft, if that should change a coalition check will be required
-			-- currently every type of object in the air is handed of to the SAM site, including missiles
-			local description = contact:getDesc()
-			local category = description.category
-			if category and category ~= Unit.Category.GROUND_UNIT and category ~= Unit.Category.SHIP and category ~= Unit.Category.STRUCTURE then
+			-- Check Object.Category.WEAPON before Unit.Category filters so Weapon.Category.BOMB (3)
+			-- does not collide with Unit.Category.SHIP (3) (walder#107: GBU-39, GBU-53/B, JDAM).
+			if contact.isWeapon and contact:isWeapon() then
 				samToTrigger:informOfContact(contact)
+			else
+				local description = contact:getDesc()
+				local category = description.category
+				if category and category ~= Unit.Category.GROUND_UNIT and category ~= Unit.Category.SHIP and category ~= Unit.Category.STRUCTURE then
+					samToTrigger:informOfContact(contact)
+				end
 			end
 		end
 	end
