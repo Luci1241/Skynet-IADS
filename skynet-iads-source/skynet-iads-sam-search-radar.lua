@@ -9,6 +9,7 @@ function SkynetIADSSAMSearchRadar:create(unit)
 	self.__index = self
 	instance.firingRangePercent = 100
 	instance.maximumRange = 0
+	instance.fallbackRange = 0
 	instance.initialNumberOfMissiles = 0
 	instance.remainingNumberOfMissiles = 0
 	instance.initialNumberOfShells = 0
@@ -17,32 +18,48 @@ function SkynetIADSSAMSearchRadar:create(unit)
 	return instance
 end
 
+function SkynetIADSSAMSearchRadar:setFallbackRange(range)
+	if range and range > 0 then
+		self.fallbackRange = range
+	end
+end
+
+function SkynetIADSSAMSearchRadar:getFallbackRange()
+	return self.fallbackRange
+end
+
 --override in subclasses to match different datastructure of getSensors()
 function SkynetIADSSAMSearchRadar:setupRangeData()
 	if self:isExist() then
 		local data = self:getDCSRepresentation():getSensors()
-		if data == nil then
-			--this is to prevent infinite calls between launcher and search radar
-			self.triedSensors = self.triedSensors + 1
-			--the SA-13 does not have any sensor data, but is has launcher data, so we use the stuff from the launcher for the radar range.
-			SkynetIADSSAMLauncher.setupRangeData(self)
-			return
-		end
-		for i = 1, #data do
-			local subEntries = data[i]
-			for j = 1, #subEntries do
-				local sensorInformation = subEntries[j]
-				-- some sam sites have  IR and passive EWR detection, we are just interested in the radar data
-				-- investigate if upperHemisphere and headOn is ok, I guess it will work for most detection cases
-				if sensorInformation.type == Unit.SensorType.RADAR and sensorInformation['detectionDistanceAir'] then
-					local upperHemisphere = sensorInformation['detectionDistanceAir']['upperHemisphere']['headOn']
-					local lowerHemisphere = sensorInformation['detectionDistanceAir']['lowerHemisphere']['headOn']
-					self.maximumRange = upperHemisphere
-					if lowerHemisphere > upperHemisphere then
-						self.maximumRange = lowerHemisphere
+		local maxRadarRange = 0
+		if data ~= nil then
+			for _, subEntries in pairs(data) do
+				if type(subEntries) == "table" then
+					for _, sensorInformation in pairs(subEntries) do
+						-- some sam sites have IR and passive EWR detection, we are just interested in the radar data
+						-- take math.max() across all radars so multi-radar warships keep their long-range air-search radar
+						if type(sensorInformation) == "table" and sensorInformation.type == Unit.SensorType.RADAR and sensorInformation['detectionDistanceAir'] then
+							local air = sensorInformation['detectionDistanceAir']
+							local upperHemisphere = (air['upperHemisphere'] and air['upperHemisphere']['headOn']) or 0
+							local lowerHemisphere = (air['lowerHemisphere'] and air['lowerHemisphere']['headOn']) or 0
+							maxRadarRange = math.max(maxRadarRange, upperHemisphere, lowerHemisphere)
+						end
 					end
 				end
 			end
+		end
+		if maxRadarRange > 0 then
+			self.maximumRange = math.max(self.maximumRange, maxRadarRange)
+		end
+		if self.fallbackRange and self.fallbackRange > 0 then
+			self.maximumRange = math.max(self.maximumRange, self.fallbackRange)
+		end
+		if self.maximumRange == 0 and self.triedSensors <= 2 then
+			--this is to prevent infinite calls between launcher and search radar
+			self.triedSensors = self.triedSensors + 1
+			--the SA-13 and EO/IR-only SHORADs do not have radar sensor data, so fall back to launcher range
+			SkynetIADSSAMLauncher.setupRangeData(self)
 		end
 	end
 end
@@ -52,8 +69,9 @@ function SkynetIADSSAMSearchRadar:getMaxRangeFindingTarget()
 end
 
 function SkynetIADSSAMSearchRadar:isRadarWorking()
-	-- the ammo check is for the SA-13 which does not return any sensor data:
-	return (self:isExist() == true and ( self:getDCSRepresentation():getSensors() ~= nil or self:getDCSRepresentation():getAmmo() ~= nil ) )
+	-- the ammo check is for the SA-13 which does not return any sensor data,
+	-- and maximumRange > 0 covers units using DB fallback_range (e.g. HDS EWRs whose getSensors() returns nil)
+	return (self:isExist() == true and ( self:getDCSRepresentation():getSensors() ~= nil or self:getDCSRepresentation():getAmmo() ~= nil or self.maximumRange > 0 ) )
 end
 
 function SkynetIADSSAMSearchRadar:setFiringRangePercent(percent)

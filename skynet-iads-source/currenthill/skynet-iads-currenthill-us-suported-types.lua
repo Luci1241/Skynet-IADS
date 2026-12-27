@@ -1,21 +1,25 @@
 do
--- this file contains the definitions for the CurrentHill Russian Military Asset Pack: https://www.currenthill.com/russia
+-- this file contains the definitions for the CurrentHill USA Military Asset Pack: https://www.currenthill.com/usa
 
 samTypesDB['Centurion_C_RAM'] = {
 	['type'] = 'single',
 	['searchRadar'] = {
 		['CH_Centurion_C_RAM'] = {
+			['fallback_range'] = 20000,
 		},
 	},
 	['launchers'] = {
 		['CH_Centurion_C_RAM'] = {
+			['shell_range'] = 2000,
 		},
 	},
 	['name'] = {
 		['NATO'] = 'Centurion',
 	},
 	['harm_detection_chance'] = 38,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 2
 	
 }
 
@@ -23,13 +27,16 @@ samTypesDB['LAV_AD'] = {
 	['type'] = 'single',
 	['launchers'] = {
 		['CH_LAVAD'] = {
+			['shell_range'] = 2500,
 		},
 	},
 	['name'] = {
 		['NATO'] = 'LAV-AD',
 	},
 	['harm_detection_chance'] = 5,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['fire_on_march'] = true,
+	['arm_capacity'] = 2
 	
 }
 
@@ -114,7 +121,8 @@ samTypesDB['NASAMS_CH'] = {
 		['NATO'] = 'NASAMS'
 	},
 	['harm_detection_chance'] = 86,
-	['can_engage_harm'] = true
+	['can_engage_harm'] = true,
+	['arm_capacity'] = 2
 }	
 
 samTypesDB['THAAD'] = {

@@ -91,8 +91,11 @@ function SkynetIADSSamSite:targetCycleUpdateEnd()
 end
 
 function SkynetIADSSamSite:informOfContact(contact)
+	local isNonDecoyWeapon = (contact.isWeapon and contact:isWeapon()) and not (contact.isDecoy and contact:isDecoy())
+	local allowedToEngageContact = (contact:isIdentifiedAsHARM() == false and (not isNonDecoyWeapon or self:getCanEngageAirWeapons() == true))
+		or (contact:isIdentifiedAsHARM() == true and self:getCanEngageHARM() == true)
 	-- we make sure isTargetInRange (expensive call) is only triggered if no previous calls to this method resulted in targets in range
-	if ( self.targetsInRange == false and self:areGoLiveConstraintsSatisfied(contact) == true and self:isTargetInRange(contact) and ( contact:isIdentifiedAsHARM() == false or ( contact:isIdentifiedAsHARM() == true and self:getCanEngageHARM() == true ) ) ) then
+	if ( self.targetsInRange == false and allowedToEngageContact and self:areGoLiveConstraintsSatisfied(contact) == true and self:isTargetInRange(contact) ) then
 		self:goLive()
 		self.targetsInRange = true
 

@@ -37,8 +37,9 @@ samTypesDB['S-300PMU1'] = {
 		},
 		['S-300PS 64H6E sr'] = {
 			['name'] = {
-				['NATO'] = '',
+				['NATO'] = 'Big Bird',
 			},
+			['fallback_range'] = 160000,
 		},
 	},
 	['trackingRadar'] = {
@@ -427,31 +428,32 @@ samTypesDB['Pantsir-SM'] = {
 	['name'] = { ['NATO'] = 'SA-22 Greyhound' },
 	['harm_detection_chance'] = 90,
 	['can_engage_harm'] = true,
-	['fire_on_march'] = true
+	['fire_on_march'] = true,
+	['arm_capacity'] = 4
 }
 
 samTypesDB['S-75']['trackingRadar']['ERO_SA2_SNR75'] = {}
 
 samTypesDB['EWR 1L119 Nebo-SVU'] = {
 	['type'] = 'ewr',
-	['searchRadar'] = { ['EWR 1L119 Nebo-SVU'] = { ['name'] = { ['NATO'] = 'Nebo-SVU' } } },
+	['searchRadar'] = { ['EWR 1L119 Nebo-SVU'] = { ['name'] = { ['NATO'] = 'Nebo-SVU' }, ['fallback_range'] = 400000 } },
 	['harm_detection_chance'] = 85
 }
 
 samTypesDB['EWR 55G6U NEBO-U'] = {
 	['type'] = 'ewr',
-	['searchRadar'] = { ['EWR 55G6U NEBO-U'] = { ['name'] = { ['NATO'] = 'Tall Rack' } } },
+	['searchRadar'] = { ['EWR 55G6U NEBO-U'] = { ['name'] = { ['NATO'] = 'Tall Rack' }, ['fallback_range'] = 500000 } },
 	['harm_detection_chance'] = 85
 }
 
 samTypesDB['EWR P-37 BAR LOCK'] = {
 	['type'] = 'ewr',
-	['searchRadar'] = { ['EWR P-37 BAR LOCK'] = { ['name'] = { ['NATO'] = 'Bar Lock' } } },
+	['searchRadar'] = { ['EWR P-37 BAR LOCK'] = { ['name'] = { ['NATO'] = 'Bar Lock' }, ['fallback_range'] = 350000 } },
 	['harm_detection_chance'] = 60
 }
 
 samTypesDB['EWR Generic radar tower'] = {
 	['type'] = 'ewr',
-	['searchRadar'] = { ['EWR Generic radar tower'] = { ['name'] = { ['NATO'] = 'Generic EWR' } } },
+	['searchRadar'] = { ['EWR Generic radar tower'] = { ['name'] = { ['NATO'] = 'Generic EWR' }, ['fallback_range'] = 350000 } },
 	['harm_detection_chance'] = 70
 }

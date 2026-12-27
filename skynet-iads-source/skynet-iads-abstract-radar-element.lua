@@ -11,6 +11,15 @@ SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_SEARCH_RANGE = 2
 
 SkynetIADSAbstractRadarElement.HARM_TO_SAM_ASPECT = 15
 SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_NM = 20
+SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_TTI_SECONDS = 75
+SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_MAX_NM = 65
+
+SkynetIADSAbstractRadarElement.MUNITION_TO_SAM_ASPECT = 25
+SkynetIADSAbstractRadarElement.PD_WAKE_RANGE_MULTIPLIER = 1.4
+SkynetIADSAbstractRadarElement.PD_WAKE_LEAD_SECONDS = 10
+SkynetIADSAbstractRadarElement.PD_WAKE_MAX_LEAD_METERS = 15000
+SkynetIADSAbstractRadarElement.PD_FALLBACK_RANGE_METERS = 3000
+SkynetIADSAbstractRadarElement.SHELLS_PER_ENGAGEMENT = 30
 
 function SkynetIADSAbstractRadarElement:create(dcsElementWithRadar, iads)
 	local instance = self:superClass():create(dcsElementWithRadar, iads)
@@ -21,6 +30,7 @@ function SkynetIADSAbstractRadarElement:create(dcsElementWithRadar, iads)
 	instance.harmSilenceID = nil
 	instance.lastJammerUpdate = 0
 	instance.objectsIdentifiedAsHarms = {}
+	instance.objectsIdentifiedAsIncomingMunitions = {}
 	instance.objectsIdentifiedAsHarmsMaxTargetAge = 60
 	instance.launchers = {}
 	instance.trackingRadars = {}
@@ -50,6 +60,8 @@ function SkynetIADSAbstractRadarElement:create(dcsElementWithRadar, iads)
 	instance.canEngageHARM = false
 	instance.dataBaseSupportedTypesCanEngageHARM = false
 	instance.dataBaseSupportedTypesCanFireOnMarch = false
+	instance.armCapacityPerLauncher = 1
+	instance.shellsPerEngagement = SkynetIADSAbstractRadarElement.SHELLS_PER_ENGAGEMENT
 	-- 5 seconds seems to be a good value for the sam site to find the target with its organic radar
 	instance.noCacheActiveForSecondsAfterGoLive = 5
 	return instance
@@ -163,10 +175,13 @@ function SkynetIADSAbstractRadarElement:setToCorrectAutonomousState()
 	local parents = self:getParentRadars()
 	for i = 1, #parents do
 		local parent = parents[i]
-		--of one parent exists that still is connected to the IADS, the SAM site does not have to go autonomous
-		--instead of isDestroyed() write method, hasWorkingSearchRadars()
-		if self:hasActiveConnectionNode() and self.iads:isCommandCenterUsable() and parent:hasWorkingPowerSource() and parent:hasActiveConnectionNode() and parent:getActAsEW() == true and parent:isDestroyed() == false then
-			self:resetAutonomousState()
+		--if one parent exists that still is connected to the IADS, the SAM site does not have to go autonomous
+		--Point defences waking up temporarily via setActAsEW(true) do not act as theater EW parents
+		local parentIsPD = (parent.getIsAPointDefence and parent:getIsAPointDefence() == true)
+		if not parentIsPD and self:hasActiveConnectionNode() and self.iads:isCommandCenterUsable() and parent:hasWorkingPowerSource() and parent:hasActiveConnectionNode() and parent:getActAsEW() == true and parent:isDestroyed() == false then
+			if self.isAutonomous == true then
+				self:resetAutonomousState()
+			end
 			return
 		end
 	end
@@ -203,13 +218,68 @@ function SkynetIADSAbstractRadarElement:getAutonomousState()
 	return self.isAutonomous
 end
 
+function SkynetIADSAbstractRadarElement:getARMCapacityPerLauncher()
+	return self.armCapacityPerLauncher or 1
+end
+
+function SkynetIADSAbstractRadarElement:setARMCapacityPerLauncher(capacity)
+	if capacity and capacity > 0 then
+		self.armCapacityPerLauncher = capacity
+	end
+	return self
+end
+
+function SkynetIADSAbstractRadarElement:getShellsPerEngagement()
+	return self.shellsPerEngagement or SkynetIADSAbstractRadarElement.SHELLS_PER_ENGAGEMENT
+end
+
+function SkynetIADSAbstractRadarElement:getRemainingEngagementAmmo()
+	local remaining = self:getRemainingNumberOfMissiles()
+	local shells = self:getRemainingNumberOfShells()
+	if shells and shells > 0 then
+		local shellsPerBurst = self:getShellsPerEngagement()
+		remaining = remaining + math.floor(shells / shellsPerBurst)
+	end
+	return remaining
+end
+
+function SkynetIADSAbstractRadarElement:getTotalARMCapacity()
+	local launchers = self:getLaunchers()
+	if launchers == nil then
+		return 0
+	end
+	local aliveLaunchers = 0
+	for i = 1, #launchers do
+		local launcher = launchers[i]
+		if launcher and (not launcher.isExist or launcher:isExist()) then
+			aliveLaunchers = aliveLaunchers + 1
+		end
+	end
+	return aliveLaunchers * self:getARMCapacityPerLauncher()
+end
+
 function SkynetIADSAbstractRadarElement:pointDefencesHaveRemainingAmmo(minNumberOfMissiles)
-	local remainingMissiles = 0
+	local remainingEngagements = 0
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
-		remainingMissiles = remainingMissiles + pointDefence:getRemainingNumberOfMissiles()
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local canDefendHARM = (not pointDefence.getCanEngageHARM or pointDefence:getCanEngageHARM() == true)
+		if isAlive and hasPower and canDefendHARM then
+			if pointDefence.getRemainingEngagementAmmo then
+				remainingEngagements = remainingEngagements + pointDefence:getRemainingEngagementAmmo()
+			else
+				remainingEngagements = remainingEngagements + pointDefence:getRemainingNumberOfMissiles()
+				if pointDefence.getRemainingNumberOfShells then
+					local shells = pointDefence:getRemainingNumberOfShells()
+					if shells and shells > 0 then
+						remainingEngagements = remainingEngagements + math.floor(shells / SkynetIADSAbstractRadarElement.SHELLS_PER_ENGAGEMENT)
+					end
+				end
+			end
+		end
 	end
-	return self:hasRequiredNumberOfMissiles(minNumberOfMissiles, remainingMissiles)
+	return self:hasRequiredNumberOfMissiles(minNumberOfMissiles, remainingEngagements)
 end
 
 function SkynetIADSAbstractRadarElement:hasRequiredNumberOfMissiles(minNumberOfMissiles, remainingMissiles)
@@ -221,28 +291,39 @@ function SkynetIADSAbstractRadarElement:hasRequiredNumberOfMissiles(minNumberOfM
 end
 
 function SkynetIADSAbstractRadarElement:hasRemainingAmmoToEngageMissiles(minNumberOfMissiles)
-	local remainingMissiles = self:getRemainingNumberOfMissiles()
-	return self:hasRequiredNumberOfMissiles(minNumberOfMissiles, remainingMissiles)
+	local remainingEngagements = self:getRemainingEngagementAmmo()
+	return self:hasRequiredNumberOfMissiles(minNumberOfMissiles, remainingEngagements)
 end
 
--- this method needs to be refactored so that it works for ew radars that don't have launchers, or that it is only called by sam sites
+-- Uses per-system arm_capacity (default 1 per alive launcher) so multi-channel SHORAD/C-RAMs evaluate saturation accurately
 function SkynetIADSAbstractRadarElement:hasEnoughLaunchersToEngageMissiles(minNumberOfLaunchers)
-	local launchers = self:getLaunchers()
-	if(launchers ~= nil) then
-	 launchers = #self:getLaunchers()
-	else 
-		launchers = 0
-	end
-	return self:hasRequiredNumberOfMissiles(minNumberOfLaunchers, launchers)
+	local capacity = self:getTotalARMCapacity()
+	return self:hasRequiredNumberOfMissiles(minNumberOfLaunchers, capacity)
 end
 
 function SkynetIADSAbstractRadarElement:pointDefencesHaveEnoughLaunchers(minNumberOfLaunchers)
-	local numOfLaunchers = 0
+	local totalCapacity = 0
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
-		numOfLaunchers = numOfLaunchers + #pointDefence:getLaunchers()	
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local canDefendHARM = (not pointDefence.getCanEngageHARM or pointDefence:getCanEngageHARM() == true)
+		if isAlive and hasPower and canDefendHARM then
+			local pdCapacity = 0
+			if pointDefence.getTotalARMCapacity then
+				pdCapacity = pointDefence:getTotalARMCapacity()
+			elseif pointDefence.getLaunchers then
+				pdCapacity = #pointDefence:getLaunchers()
+			end
+			-- Cap each PD's ARM capacity by its actual remaining engagement ammo so dry/low-ammo hulls cannot inflate capacity
+			if pointDefence.getRemainingEngagementAmmo then
+				local pdRemaining = pointDefence:getRemainingEngagementAmmo()
+				pdCapacity = math.min(pdCapacity, pdRemaining)
+			end
+			totalCapacity = totalCapacity + pdCapacity
+		end
 	end
-	return self:hasRequiredNumberOfMissiles(minNumberOfLaunchers, numOfLaunchers)
+	return self:hasRequiredNumberOfMissiles(minNumberOfLaunchers, totalCapacity)
 end
 
 function SkynetIADSAbstractRadarElement:setIgnoreHARMSWhilePointDefencesHaveAmmo(state)
@@ -288,7 +369,7 @@ function SkynetIADSAbstractRadarElement:setActAsEW(ewState)
 			stateChange = true
 		end
 		self.actAsEW = ewState
-		if stateChange then
+		if stateChange and not self:getIsAPointDefence() then
 			self:informChildrenOfStateChange()
 		end
 	end
@@ -385,13 +466,18 @@ function SkynetIADSAbstractRadarElement:setupElements()
 			end
 		end
 		
-		--this check ensures a unit or group has all required elements for the specific sam or ew type:
+		--this check ensures a unit or group has all required elements for the specific sam or ew type (including launcher-only EO/IR SHORADs):
 		if (hasLauncher and hasSearchRadar and hasTrackingRadar and #self.launchers > 0 and #self.searchRadars > 0  and #self.trackingRadars > 0 ) 
 			or (hasSearchRadar and hasLauncher and hasTrackingRadar == false and #self.searchRadars > 0 and #self.launchers > 0)
-			or (hasTrackingRadar and hasLauncher and hasSearchRadar == false and #self.trackingRadars > 0 and #self.launchers > 0) then
+			or (hasTrackingRadar and hasLauncher and hasSearchRadar == false and #self.trackingRadars > 0 and #self.launchers > 0)
+			or (hasLauncher and hasSearchRadar == false and hasTrackingRadar == false and #self.launchers > 0) then
 			self:setHARMDetectionChance(dataType['harm_detection_chance'])
 			self.dataBaseSupportedTypesCanEngageHARM = dataType['can_engage_harm'] 
 			self.dataBaseSupportedTypesCanFireOnMarch = dataType['fire_on_march'] or false
+			self.armCapacityPerLauncher = dataType['arm_capacity'] or 1
+			if dataType['shells_per_engagement'] and dataType['shells_per_engagement'] > 0 then
+				self.shellsPerEngagement = dataType['shells_per_engagement']
+			end
 			self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
 			local natoName = dataType['name']['NATO']
 			self:buildNatoName(natoName)
@@ -459,7 +545,15 @@ function SkynetIADSAbstractRadarElement:buildSingleUnit(unit, class, tableToAdd,
 	local unitTypeName = unit:getTypeName()
 	for unitName, unitPerformanceData in pairs(unitData) do
 		if unitName == unitTypeName then
-			samElement = class:create(unit)
+			local samElement = class:create(unit)
+			if type(unitPerformanceData) == "table" then
+				if unitPerformanceData['fallback_range'] and samElement.setFallbackRange then
+					samElement:setFallbackRange(unitPerformanceData['fallback_range'])
+				end
+				if unitPerformanceData['shell_range'] and samElement.setShellRange then
+					samElement:setShellRange(unitPerformanceData['shell_range'])
+				end
+			end
 			samElement:setupRangeData()
 			table.insert(tableToAdd, samElement)
 		end
@@ -530,6 +624,98 @@ function SkynetIADSAbstractRadarElement:getEngagementZone()
 	return self.goLiveRange
 end
 
+function SkynetIADSAbstractRadarElement:getReferenceUnits()
+	local radars = self:getRadars()
+	if #radars > 0 then
+		return radars
+	end
+	return self:getLaunchers()
+end
+
+function SkynetIADSAbstractRadarElement:getDistanceMetersToContact(contact)
+	local referenceUnits = self:getReferenceUnits()
+	local minDist = nil
+	local contactPos = contact:getPosition().p
+	for i = 1, #referenceUnits do
+		local refUnit = referenceUnits[i]
+		if refUnit:isExist() then
+			local dist = mist.utils.get2DDist(refUnit:getPosition().p, contactPos)
+			if minDist == nil or dist < minDist then
+				minDist = dist
+			end
+		end
+	end
+	return minDist
+end
+
+function SkynetIADSAbstractRadarElement:getPointDefenceEngagementRangeInMeters()
+	local maxRange = 0
+	for i = 1, #self.launchers do
+		local launcher = self.launchers[i]
+		if launcher:isExist() then
+			maxRange = math.max(maxRange, launcher:getRange() or 0)
+		end
+	end
+	if maxRange == 0 then
+		for i = 1, #self.searchRadars do
+			local radar = self.searchRadars[i]
+			if radar:isExist() then
+				maxRange = math.max(maxRange, radar:getMaxRangeFindingTarget() or 0)
+			end
+		end
+	end
+	if maxRange == 0 then
+		maxRange = SkynetIADSAbstractRadarElement.PD_FALLBACK_RANGE_METERS
+	end
+	return maxRange
+end
+
+function SkynetIADSAbstractRadarElement:getPointDefenceWakeRangeInMeters(speedKT)
+	local pdRange = self:getPointDefenceEngagementRangeInMeters()
+	local rangeByMultiplier = pdRange * SkynetIADSAbstractRadarElement.PD_WAKE_RANGE_MULTIPLIER
+	local rangeByLead = pdRange
+	if speedKT and speedKT > 0 then
+		local speedMPS = speedKT * 0.514444
+		local leadMeters = math.min(speedMPS * SkynetIADSAbstractRadarElement.PD_WAKE_LEAD_SECONDS, SkynetIADSAbstractRadarElement.PD_WAKE_MAX_LEAD_METERS)
+		rangeByLead = pdRange + leadMeters
+	end
+	return math.max(rangeByMultiplier, rangeByLead)
+end
+
+function SkynetIADSAbstractRadarElement:isIncomingMunitionStillThreatening(munitionContact)
+	if not munitionContact then
+		return false
+	end
+	if munitionContact:getAge() >= self.objectsIdentifiedAsHarmsMaxTargetAge then
+		return false
+	end
+	if munitionContact.isExist and not munitionContact:isExist() then
+		return false
+	end
+	if #self.pointDefences == 0 then
+		return false
+	end
+	local speedKT = (munitionContact.getGroundSpeedInKnots and munitionContact:getGroundSpeedInKnots(0)) or 0
+	-- Small 1.15x exit hysteresis prevents boundary flapping while releasing PDs once a transiting cruise missile flies away
+	return self:isMunitionWithinAnyPointDefenceWakeRange(munitionContact, speedKT, 1.15)
+end
+
+function SkynetIADSAbstractRadarElement:hasActiveIncomingMunitions()
+	for i = 1, #self.objectsIdentifiedAsHarms do
+		local harm = self.objectsIdentifiedAsHarms[i]
+		if harm and harm:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge and (not harm.isExist or harm:isExist()) then
+			return true
+		end
+	end
+	for i = 1, #self.objectsIdentifiedAsIncomingMunitions do
+		local munition = self.objectsIdentifiedAsIncomingMunitions[i]
+		if self:isIncomingMunitionStillThreatening(munition) then
+			return true
+		end
+	end
+	return false
+end
+
 function SkynetIADSAbstractRadarElement:goLive()
 	if ( self.aiState == false and self:hasWorkingPowerSource() and self.harmSilenceID == nil) 
 	and (self:hasRemainingAmmo() == true  )
@@ -543,7 +729,10 @@ function SkynetIADSAbstractRadarElement:goLive()
 			self.goLiveTime = timer.getTime()
 			self.aiState = true
 		end
-		self:pointDefencesStopActingAsEW()
+		-- Do not put point defences back to sleep while munitions are actively closing on the site
+		if not self:hasActiveIncomingMunitions() then
+			self:pointDefencesStopActingAsEW()
+		end
 		if  self.iads:getDebugSettings().radarWentLive then
 			self.iads:printOutputToLog("GOING LIVE: "..self:getDescription())
 		end
@@ -559,6 +748,55 @@ function SkynetIADSAbstractRadarElement:pointDefencesStopActingAsEW()
 end
 
 
+function SkynetIADSAbstractRadarElement:isHARMTrackedByOtherActiveRadar(harmContact)
+	if not harmContact then
+		return false
+	end
+	if harmContact.isExist and not harmContact:isExist() then
+		return true
+	end
+	local updateInterval = (self.iads and self.iads.contactUpdateInterval) or 5
+	local maxExternalTrackAge = math.max(updateInterval * 2, 10)
+	if harmContact.getAge and harmContact:getAge() > maxExternalTrackAge then
+		return false
+	end
+	if not harmContact.getAbstractRadarElementsDetected then
+		return false
+	end
+	local radars = harmContact:getAbstractRadarElementsDetected()
+	if not radars then
+		return false
+	end
+	for i = 1, #radars do
+		local radar = radars[i]
+		if radar and radar ~= self then
+			local isAlive = (not radar.isDestroyed or radar:isDestroyed() == false)
+			local hasPower = (not radar.hasWorkingPowerSource or radar:hasWorkingPowerSource() == true)
+			local hasConnection = (not radar.hasActiveConnectionNode or radar:hasActiveConnectionNode() == true)
+			local isActive = (radar.isActive and radar:isActive() == true)
+			local isEvading = (radar.isDefendingHARM and radar:isDefendingHARM() == true)
+			if isAlive and hasPower and hasConnection and isActive and not isEvading then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function SkynetIADSAbstractRadarElement:areAllTrackedHARMsCoveredByOtherActiveRadars()
+	local hasLiveHARM = false
+	for i = 1, #self.objectsIdentifiedAsHarms do
+		local harm = self.objectsIdentifiedAsHarms[i]
+		if harm and (not harm.isExist or harm:isExist()) then
+			hasLiveHARM = true
+			if not self:isHARMTrackedByOtherActiveRadar(harm) then
+				return false
+			end
+		end
+	end
+	return hasLiveHARM
+end
+
 function SkynetIADSAbstractRadarElement:goDark()
 	if (self:hasWorkingPowerSource() == false) or ( self.aiState == true ) 
 	and (self.harmSilenceID ~= nil or ( self.harmSilenceID == nil and #self:getDetectedTargets() == 0 and self:hasMissilesInFlight() == false) or ( self.harmSilenceID == nil and #self:getDetectedTargets() > 0 and self:hasMissilesInFlight() == false and self:hasRemainingAmmo() == false ) )	
@@ -566,9 +804,13 @@ function SkynetIADSAbstractRadarElement:goDark()
 		if self:isDestroyed() == false then
 			self:getDCSRepresentation():enableEmission(false)
 		end
-		-- point defence will only go live if the Radar Emitting site it is protecting goes dark and this is due to a it defending against a HARM
+		-- point defence will only go live if the Radar Emitting site it is protecting goes dark due to defending against a HARM
 		if (self.harmSilenceID ~= nil) then
-			self:pointDefencesGoLive()
+			if #self.objectsIdentifiedAsHarms == 0 or self:getAutonomousState() == true or not self:areAllTrackedHARMsCoveredByOtherActiveRadars() then
+				self:pointDefencesGoLive()
+			else
+				self:pointDefencesGoLiveForTrackedMunitions()
+			end
 			if self:isDestroyed() == false then
 				--if site goes dark due to HARM we turn off AI, this is due to a bug in DCS multiplayer where the harm will find its way to the radar emitter if just setEmissions is set to false
 				local controller = self:getController()
@@ -588,9 +830,88 @@ function SkynetIADSAbstractRadarElement:pointDefencesGoLive()
 	local setActive = false
 	for i = 1, #self.pointDefences do
 		local pointDefence = self.pointDefences[i]
-		if ( pointDefence:getActAsEW() == false ) then
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local hasAmmo = (not pointDefence.hasRemainingAmmo or pointDefence:hasRemainingAmmo() == true)
+		if isAlive and hasPower and hasAmmo and ( pointDefence:getActAsEW() == false ) then
 			setActive = true
 			pointDefence:setActAsEW(true)
+		end
+	end
+	return setActive
+end
+
+function SkynetIADSAbstractRadarElement:pointDefencesGoLiveForMunition(munitionContact, speedKT)
+	local setActive = false
+	for i = 1, #self.pointDefences do
+		local pointDefence = self.pointDefences[i]
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local hasAmmo = (not pointDefence.hasRemainingAmmo or pointDefence:hasRemainingAmmo() == true)
+		if isAlive and hasPower and hasAmmo then
+			local distMeters = nil
+			if pointDefence.getDistanceMetersToContact then
+				distMeters = pointDefence:getDistanceMetersToContact(munitionContact)
+			end
+			if distMeters == nil then
+				distMeters = self:getDistanceMetersToContact(munitionContact)
+			end
+			local wakeRangeMeters = nil
+			if pointDefence.getPointDefenceWakeRangeInMeters then
+				wakeRangeMeters = pointDefence:getPointDefenceWakeRangeInMeters(speedKT)
+			end
+			if distMeters == nil or wakeRangeMeters == nil or distMeters <= wakeRangeMeters then
+				if pointDefence:getActAsEW() == false then
+					setActive = true
+					pointDefence:setActAsEW(true)
+				end
+			end
+		end
+	end
+	return setActive
+end
+
+function SkynetIADSAbstractRadarElement:isMunitionWithinAnyPointDefenceWakeRange(munitionContact, speedKT, rangeScale)
+	local scale = rangeScale or 1.0
+	for i = 1, #self.pointDefences do
+		local pointDefence = self.pointDefences[i]
+		local isAlive = (not pointDefence.isDestroyed or pointDefence:isDestroyed() == false)
+		local hasPower = (not pointDefence.hasWorkingPowerSource or pointDefence:hasWorkingPowerSource() == true)
+		local hasAmmo = (not pointDefence.hasRemainingAmmo or pointDefence:hasRemainingAmmo() == true)
+		if isAlive and hasPower and hasAmmo then
+			local distMeters = nil
+			if pointDefence.getDistanceMetersToContact then
+				distMeters = pointDefence:getDistanceMetersToContact(munitionContact)
+			end
+			if distMeters == nil then
+				distMeters = self:getDistanceMetersToContact(munitionContact)
+			end
+			if distMeters ~= nil and pointDefence.getPointDefenceWakeRangeInMeters then
+				if distMeters <= (pointDefence:getPointDefenceWakeRangeInMeters(speedKT) * scale) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+function SkynetIADSAbstractRadarElement:pointDefencesGoLiveForTrackedMunitions()
+	local setActive = false
+	for i = 1, #self.objectsIdentifiedAsHarms do
+		local harm = self.objectsIdentifiedAsHarms[i]
+		if harm and (not harm.isExist or harm:isExist()) then
+			if self:pointDefencesGoLiveForMunition(harm, harm:getGroundSpeedInKnots(0)) then
+				setActive = true
+			end
+		end
+	end
+	for i = 1, #self.objectsIdentifiedAsIncomingMunitions do
+		local munition = self.objectsIdentifiedAsIncomingMunitions[i]
+		if munition and (not munition.isExist or munition:isExist()) then
+			if self:pointDefencesGoLiveForMunition(munition, munition:getGroundSpeedInKnots(0)) then
+				setActive = true
+			end
 		end
 	end
 	return setActive
@@ -641,7 +962,7 @@ function SkynetIADSAbstractRadarElement:isTargetInRange(target)
 end
 
 function SkynetIADSAbstractRadarElement:isInRadarDetectionRangeOf(abstractRadarElement)
-	local radars = self:getRadars()
+	local radars = self:getReferenceUnits()
 	local abstractRadarElementRadars = abstractRadarElement:getRadars()
 	for i = 1, #radars do
 		local radar = radars[i]
@@ -724,7 +1045,9 @@ function SkynetIADSAbstractRadarElement:stopScanningForHARMs()
 end
 
 function SkynetIADSAbstractRadarElement:goSilentToEvadeHARM(timeToImpact)
-	self:finishHarmDefence(self)
+	mist.removeFunction(self.harmSilenceID)
+	self.harmSilenceID = nil
+	self.harmShutdownTime = 0
 	if ( timeToImpact == nil ) then
 		timeToImpact = 0
 	end
@@ -758,6 +1081,11 @@ function SkynetIADSAbstractRadarElement.finishHarmDefence(self)
 	mist.removeFunction(self.harmSilenceID)
 	self.harmSilenceID = nil
 	self.harmShutdownTime = 0
+
+	self:cleanUpOldObjectsIdentifiedAsHARMS()
+	if not self:hasActiveIncomingMunitions() then
+		self:pointDefencesStopActingAsEW()
+	end
 	
 	if ( self:getAutonomousState() == true ) then
 		self:goAutonomous()
@@ -830,35 +1158,91 @@ function SkynetIADSAbstractRadarElement:shallIgnoreHARMShutdown()
 	return ( ((self:hasEnoughLaunchersToEngageMissiles(numOfHarms) and self:hasRemainingAmmoToEngageMissiles(numOfHarms) and self:getCanEngageHARM()) or (self:pointDefencesHaveRemainingAmmo(numOfHarms) and self:pointDefencesHaveEnoughLaunchers(numOfHarms))))
 end
 
+function SkynetIADSAbstractRadarElement:getHARMLookaheadNM(speedKT)
+	local dynamicNM = 0
+	if speedKT and speedKT > 0 then
+		dynamicNM = (speedKT / 3600) * SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_TTI_SECONDS
+	end
+	local lookaheadNM = math.max(SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_NM, dynamicNM)
+	if lookaheadNM > SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_MAX_NM then
+		lookaheadNM = SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_MAX_NM
+	end
+	return lookaheadNM
+end
+
 function SkynetIADSAbstractRadarElement:informOfHARM(harmContact)
-	local radars = self:getRadars()
-		for j = 1, #radars do
-			local radar = radars[j]
-			if radar:isExist() then
-				local distanceNM =  mist.utils.metersToNM(self:getDistanceInMetersToContact(radar, harmContact:getPosition().p))
-				local harmToSAMHeading = mist.utils.toDegree(mist.utils.getHeadingPoints(harmContact:getPosition().p, radar:getPosition().p))
-				local harmToSAMAspect = self:calculateAspectInDegrees(harmContact:getMagneticHeading(), harmToSAMHeading)
-				local speedKT = harmContact:getGroundSpeedInKnots(0)
-				local secondsToImpact = self:getSecondsToImpact(distanceNM, speedKT)
-				--TODO: use tti instead of distanceNM?
-				-- when iterating through the radars, store shortest tti and work with that value??
-				if ( harmToSAMAspect < SkynetIADSAbstractRadarElement.HARM_TO_SAM_ASPECT and distanceNM < SkynetIADSAbstractRadarElement.HARM_LOOKAHEAD_NM ) then
-					self:addObjectIdentifiedAsHARM(harmContact)
-					if ( #self:getPointDefences() > 0 and self:pointDefencesGoLive() == true and self.iads:getDebugSettings().harmDefence ) then
-							self.iads:printOutputToLog("POINT DEFENCES GOING LIVE FOR: "..self:getDCSName().." | TTI: "..secondsToImpact)
-					end
-					--self.iads:printOutputToLog("Ignore HARM shutdown: "..tostring(self:shallIgnoreHARMShutdown()))
-					if ( self:getIsAPointDefence() == false and ( self:isDefendingHARM() == false or ( self:getHARMShutdownTime() < secondsToImpact ) ) and self:shallIgnoreHARMShutdown() == false) then
-						self:goSilentToEvadeHARM(secondsToImpact)
-						break
-					end
+	local radars = self:getReferenceUnits()
+	local speedKT = harmContact:getGroundSpeedInKnots(0)
+	local lookaheadNM = self:getHARMLookaheadNM(speedKT)
+	local shortestTTI = nil
+	local threatDetected = false
+	for j = 1, #radars do
+		local radar = radars[j]
+		if radar:isExist() then
+			local distanceNM = mist.utils.metersToNM(self:getDistanceInMetersToContact(radar, harmContact:getPosition().p))
+			local harmToSAMHeading = mist.utils.toDegree(mist.utils.getHeadingPoints(harmContact:getPosition().p, radar:getPosition().p))
+			local harmToSAMAspect = self:calculateAspectInDegrees(harmContact:getMagneticHeading(), harmToSAMHeading)
+			local secondsToImpact = self:getSecondsToImpact(distanceNM, speedKT)
+			if ( harmToSAMAspect < SkynetIADSAbstractRadarElement.HARM_TO_SAM_ASPECT and distanceNM < lookaheadNM ) then
+				threatDetected = true
+				if shortestTTI == nil or secondsToImpact < shortestTTI then
+					shortestTTI = secondsToImpact
 				end
 			end
 		end
+	end
+	if threatDetected then
+		self:addObjectIdentifiedAsHARM(harmContact)
+		if ( #self:getPointDefences() > 0 and self:pointDefencesGoLiveForMunition(harmContact, speedKT) == true and self.iads:getDebugSettings().harmDefence ) then
+			self.iads:printOutputToLog("POINT DEFENCES GOING LIVE FOR: "..self:getDCSName().." | TTI: "..tostring(shortestTTI))
+		end
+		if ( self:getIsAPointDefence() == false and ( self:isDefendingHARM() == false or ( self:getHARMShutdownTime() < shortestTTI ) ) and self:shallIgnoreHARMShutdown() == false) then
+			self:goSilentToEvadeHARM(shortestTTI)
+		end
+	end
+end
+
+function SkynetIADSAbstractRadarElement:informOfIncomingMunition(munitionContact)
+	if #self:getPointDefences() == 0 then
+		return
+	end
+	local referenceUnits = self:getReferenceUnits()
+	local speedKT = munitionContact:getGroundSpeedInKnots(0)
+	local headingTowardSite = false
+	for j = 1, #referenceUnits do
+		local unit = referenceUnits[j]
+		if unit:isExist() then
+			local distanceMeters = self:getDistanceInMetersToContact(unit, munitionContact:getPosition().p)
+			local toSiteHeading = mist.utils.toDegree(mist.utils.getHeadingPoints(munitionContact:getPosition().p, unit:getPosition().p))
+			local aspect = self:calculateAspectInDegrees(munitionContact:getMagneticHeading(), toSiteHeading)
+			if aspect < SkynetIADSAbstractRadarElement.MUNITION_TO_SAM_ASPECT or distanceMeters <= 3000 then
+				headingTowardSite = true
+				break
+			end
+		end
+	end
+	if headingTowardSite then
+		local pdWoken = self:pointDefencesGoLiveForMunition(munitionContact, speedKT)
+		if pdWoken or self:isMunitionWithinAnyPointDefenceWakeRange(munitionContact, speedKT) then
+			self:addObjectIdentifiedAsIncomingMunition(munitionContact)
+			if pdWoken and self.iads:getDebugSettings().harmDefence then
+				local munitionName = (munitionContact.getRawTypeName and munitionContact:getRawTypeName()) or munitionContact:getTypeName()
+				self.iads:printOutputToLog("POINT DEFENCES GOING LIVE FOR INCOMING MUNITION: "..self:getDCSName().." | MUNITION: "..tostring(munitionName))
+			end
+		end
+	end
 end
 
 function SkynetIADSAbstractElement:addObjectIdentifiedAsHARM(harmContact)
 	self:insertToTableIfNotAlreadyAdded(self.objectsIdentifiedAsHarms, harmContact)
+end
+
+function SkynetIADSAbstractRadarElement:addObjectIdentifiedAsIncomingMunition(munitionContact)
+	self:insertToTableIfNotAlreadyAdded(self.objectsIdentifiedAsIncomingMunitions, munitionContact)
+end
+
+function SkynetIADSAbstractRadarElement:getNumberOfObjectsIdentifiedAsIncomingMunitions()
+	return #self.objectsIdentifiedAsIncomingMunitions
 end
 
 function SkynetIADSAbstractRadarElement:calculateAspectInDegrees(harmHeading, harmToSAMHeading)
@@ -877,20 +1261,35 @@ function SkynetIADSAbstractRadarElement:getNumberOfObjectsItentifiedAsHARMS()
 end
 
 function SkynetIADSAbstractRadarElement:cleanUpOldObjectsIdentifiedAsHARMS()
+	local hadActiveMunitions = (#self.objectsIdentifiedAsHarms > 0) or (#self.objectsIdentifiedAsIncomingMunitions > 0)
+	local isDefending = self:isDefendingHARM()
 	local newHARMS = {}
 	for i = 1, #self.objectsIdentifiedAsHarms do
 		local harmContact = self.objectsIdentifiedAsHarms[i]
-		if harmContact:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge then
+		local harmAlive = (not harmContact.isExist or harmContact:isExist())
+		if harmAlive and (isDefending or harmContact:getAge() < self.objectsIdentifiedAsHarmsMaxTargetAge) then
 			table.insert(newHARMS, harmContact)
 		end
 	end
-	--stop point defences acting as ew (always on), will occur if activated via evaluateIfTargetsContainHARMs()
-	--if in this iteration all harms where cleared we turn of the point defence. But in any other cases we dont turn of point defences, that interferes with other parts of the iads
-	-- when setting up the iads (letting pds go to read state)
-	if (#newHARMS == 0 and self:getNumberOfObjectsItentifiedAsHARMS() > 0 ) then
-		self:pointDefencesStopActingAsEW()
+	local newMunitions = {}
+	for i = 1, #self.objectsIdentifiedAsIncomingMunitions do
+		local munitionContact = self.objectsIdentifiedAsIncomingMunitions[i]
+		if self:isIncomingMunitionStillThreatening(munitionContact) then
+			table.insert(newMunitions, munitionContact)
+		end
 	end
 	self.objectsIdentifiedAsHarms = newHARMS
+	self.objectsIdentifiedAsIncomingMunitions = newMunitions
+	-- If parent is dark defending HARMs and external radar tracking is lost (e.g., co-evasion, destruction, terrain mask), wake PDs
+	if isDefending and #self.pointDefences > 0 and #newHARMS > 0 then
+		if not self:areAllTrackedHARMsCoveredByOtherActiveRadars() then
+			self:pointDefencesGoLive()
+		end
+	end
+	--stop point defences acting as ew (always on) only when previously tracked munitions have all cleared
+	if (#newHARMS == 0 and #newMunitions == 0 and hadActiveMunitions) then
+		self:pointDefencesStopActingAsEW()
+	end
 end
 
 

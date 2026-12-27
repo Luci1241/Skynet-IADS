@@ -67,6 +67,56 @@ function SkynetIADSContact:isDistanceKnown()
 	return self.dcsRadarTarget.distance
 end
 
+function SkynetIADSContact:getObjectCategory()
+	local dcsObject = self:getDCSRepresentation()
+	if dcsObject ~= nil and self:isExist() and dcsObject.getCategory then
+		return dcsObject:getCategory()
+	end
+	return nil
+end
+
+function SkynetIADSContact:isWeapon()
+	return Object ~= nil and Object.Category ~= nil and self:getObjectCategory() == Object.Category.WEAPON
+end
+
+function SkynetIADSContact:isUnit()
+	return Object ~= nil and Object.Category ~= nil and self:getObjectCategory() == Object.Category.UNIT
+end
+
+function SkynetIADSContact:getRawTypeName()
+	if self.typeName ~= nil and string.len(self.typeName) > 0 then
+		return self.typeName
+	end
+	local desc = self:getDesc()
+	if desc and desc.typeName then
+		return desc.typeName
+	end
+	return ""
+end
+
+function SkynetIADSContact:isDecoy()
+	if not self:isWeapon() then
+		return false
+	end
+	local rawType = string.upper(self:getRawTypeName())
+	if string.find(rawType, "ADM_141", 1, true)
+		or string.find(rawType, "ADM-141", 1, true)
+		or string.find(rawType, "ADM_160", 1, true)
+		or string.find(rawType, "ADM-160", 1, true)
+		or string.find(rawType, "MALD", 1, true)
+		or string.find(rawType, "TALD", 1, true) then
+		return true
+	end
+	local desc = self:getDesc()
+	if desc and desc.displayName then
+		local display = string.upper(desc.displayName)
+		if string.find(display, "MALD", 1, true) or string.find(display, "TALD", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 function SkynetIADSContact:getTypeName()
 	if self:isIdentifiedAsHARM() then
 		return SkynetIADSContact.HARM

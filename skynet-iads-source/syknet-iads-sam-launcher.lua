@@ -8,7 +8,18 @@ function SkynetIADSSAMLauncher:create(unit)
 	setmetatable(instance, self)
 	self.__index = self
 	instance.maximumFiringAltitude = 0
+	instance.shellRange = 0
 	return instance
+end
+
+function SkynetIADSSAMLauncher:setShellRange(range)
+	if range and range > 0 then
+		self.shellRange = range
+	end
+end
+
+function SkynetIADSSAMLauncher:getShellRange()
+	return self.shellRange
 end
 
 function SkynetIADSSAMLauncher:setupRangeData()
@@ -18,34 +29,45 @@ function SkynetIADSSAMLauncher:setupRangeData()
 		local data = self:getDCSRepresentation():getAmmo()
 		local initialNumberOfMissiles = 0
 		local initialNumberOfShells = 0
+		local maxRange = 0
+		local maxAlt = 0
 		--data becomes nil, when all missiles are fired
 		if data then
 			for i = 1, #data do
-				local ammo = data[i]		
+				local ammo = data[i]
 				--we ignore checks on radar guidance types, since we are not interested in how exactly the missile is guided by the SAM site.
 				if ammo.desc.category == Weapon.Category.MISSILE then
 					--TODO: see what the difference is between Max and Min values, SA-3 has higher Min value than Max?, most likely it has to do with the box parameters supplied by launcher
 					--to simplyfy we just use the larger value, sam sites need a few seconds of tracking time to fire, by that time contact has most likely closed in on the SAM site.
-					local altMin = ammo.desc.rangeMaxAltMin
-					local altMax = ammo.desc.rangeMaxAltMax
-					self.maximumRange = altMin
-					if altMin < altMax then
-						self.maximumRange = altMax
-					end
-					self.maximumFiringAltitude = ammo.desc.altMax
+					local altMin = ammo.desc.rangeMaxAltMin or 0
+					local altMax = ammo.desc.rangeMaxAltMax or 0
+					maxRange = math.max(maxRange, altMin, altMax)
+					maxAlt = math.max(maxAlt, ammo.desc.altMax or 0)
 					self.remainingNumberOfMissiles = self.remainingNumberOfMissiles + ammo.count
 					initialNumberOfMissiles = self.remainingNumberOfMissiles
 				end
 				if ammo.desc.category == Weapon.Category.SHELL then
 					self.remainingNumberOfShells = self.remainingNumberOfShells + ammo.count
 					initialNumberOfShells = self.remainingNumberOfShells
-				end
-				--if no distance was detected we run the code for the search radar. This happens when all in one units are passed like the shilka
-				if self.maximumRange == 0 then
-					--this is to prevent infinite calls between launcher and search radar
-					if self.triedSensors <= 2 then
-						SkynetIADSSAMSearchRadar.setupRangeData(self)
+					if ammo.count > 0 and self.shellRange and self.shellRange > 0 then
+						maxRange = math.max(maxRange, self.shellRange)
 					end
+				end
+			end
+			if self.fallbackRange and self.fallbackRange > 0 then
+				maxRange = math.max(maxRange, self.fallbackRange)
+			end
+			if maxRange > 0 then
+				self.maximumRange = maxRange
+			end
+			if maxAlt > 0 then
+				self.maximumFiringAltitude = maxAlt
+			end
+			--if no distance was detected we run the code for the search radar. This happens when all in one units are passed like the shilka
+			if self.maximumRange == 0 then
+				--this is to prevent infinite calls between launcher and search radar
+				if self.triedSensors <= 2 then
+					SkynetIADSSAMSearchRadar.setupRangeData(self)
 				end
 			end
 			-- conditions here are because setupRangeData() is called multiple times in the code to update ammo status, we set initial values only the first time the method is called
@@ -55,6 +77,8 @@ function SkynetIADSSAMLauncher:setupRangeData()
 			if self.initialNumberOfShells == 0 then
 				self.initialNumberOfShells = initialNumberOfShells
 			end
+		elseif self.maximumRange == 0 and self.fallbackRange and self.fallbackRange > 0 then
+			self.maximumRange = self.fallbackRange
 		end
 	end
 end

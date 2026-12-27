@@ -16,7 +16,7 @@ $sources = @(
     "$srcDir\currenthill\skynet-iads-currenthill-russia-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-uk-suported-types.lua",
     "$srcDir\currenthill\skynet-iads-currenthill-us-suported-types.lua",
-    # WP-4 slot: "$srcDir\currenthill\skynet-iads-currenthill-turkey-suported-types.lua",
+    "$srcDir\currenthill\skynet-iads-currenthill-turkey-suported-types.lua",
     "$srcDir\skynet-iads-logger.lua",
     "$srcDir\skynet-iads.lua",
     "$srcDir\skynet-mooose-a2a-dispatcher-connector.lua",
