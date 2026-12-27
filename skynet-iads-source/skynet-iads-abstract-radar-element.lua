@@ -1,5 +1,7 @@
 do
 
+_G.SkynetDarkGroups = _G.SkynetDarkGroups or {}
+
 SkynetIADSAbstractRadarElement = {}
 SkynetIADSAbstractRadarElement = inheritsFrom(SkynetIADSAbstractElement)
 
@@ -21,6 +23,85 @@ SkynetIADSAbstractRadarElement.PD_WAKE_MAX_LEAD_METERS = 15000
 SkynetIADSAbstractRadarElement.PD_FALLBACK_RANGE_METERS = 3000
 SkynetIADSAbstractRadarElement.SHELLS_PER_ENGAGEMENT = 30
 
+-- Active-radar SAM midcourse datalink hold before allowing shoot-and-blink dark transition
+SkynetIADSAbstractRadarElement.ACTIVE_RADAR_MIDCOURSE_HOLD_SECONDS = 12
+SkynetIADSAbstractRadarElement.HARM_SCAN_INTERVAL_SECONDS = 2
+
+-- Guarded DCS 2.9 Ground & Naval AI option IDs/values (never pass Air WEAPON_FREE to ground/naval!)
+SkynetIADSAbstractRadarElement.GROUND_OPT_ROE = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.id and AI.Option.Ground.id.ROE) or 0
+SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_OPEN_FIRE = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.val and AI.Option.Ground.val.ROE and AI.Option.Ground.val.ROE.OPEN_FIRE) or 2
+SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_WEAPON_HOLD = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.val and AI.Option.Ground.val.ROE and AI.Option.Ground.val.ROE.WEAPON_HOLD) or 4
+SkynetIADSAbstractRadarElement.GROUND_OPT_ALARM_STATE = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.id and AI.Option.Ground.id.ALARM_STATE) or 9
+SkynetIADSAbstractRadarElement.GROUND_VAL_ALARM_GREEN = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.val and AI.Option.Ground.val.ALARM_STATE and AI.Option.Ground.val.ALARM_STATE.GREEN) or 1
+SkynetIADSAbstractRadarElement.GROUND_VAL_ALARM_RED = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.val and AI.Option.Ground.val.ALARM_STATE and AI.Option.Ground.val.ALARM_STATE.RED) or 2
+SkynetIADSAbstractRadarElement.GROUND_OPT_ENGAGE_AIR_WEAPONS = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.id and AI.Option.Ground.id.ENGAGE_AIR_WEAPONS) or 20
+SkynetIADSAbstractRadarElement.GROUND_OPT_EVASION_OF_ARM = (AI and AI.Option and AI.Option.Ground and AI.Option.Ground.id and AI.Option.Ground.id.EVASION_OF_ARM) or 31
+
+SkynetIADSAbstractRadarElement.NAVAL_OPT_ROE = (AI and AI.Option and AI.Option.Naval and AI.Option.Naval.id and AI.Option.Naval.id.ROE) or 0
+SkynetIADSAbstractRadarElement.NAVAL_VAL_ROE_OPEN_FIRE = (AI and AI.Option and AI.Option.Naval and AI.Option.Naval.val and AI.Option.Naval.val.ROE and AI.Option.Naval.val.ROE.OPEN_FIRE) or 2
+SkynetIADSAbstractRadarElement.NAVAL_VAL_ROE_WEAPON_HOLD = (AI and AI.Option and AI.Option.Naval and AI.Option.Naval.val and AI.Option.Naval.val.ROE and AI.Option.Naval.val.ROE.WEAPON_HOLD) or 4
+
+function SkynetIADSAbstractRadarElement.normalizeBoolean(val)
+	if val == true or val == false then
+		return val
+	end
+	if type(val) == "string" then
+		local s = string.lower(val:match("^%s*(.-)%s*$") or "")
+		if s == "true" or s == "1" or s == "yes" then
+			return true
+		elseif s == "false" or s == "0" or s == "no" then
+			return false
+		end
+	end
+	return nil
+end
+
+function SkynetIADSAbstractRadarElement.normalizeEngagementZone(val)
+	if val == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_KILL_ZONE
+		or val == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_SEARCH_RANGE then
+		return val
+	end
+	if type(val) == "string" then
+		local s = val:match("^%s*(.-)%s*$") or ""
+		local num = tonumber(s)
+		if num == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_KILL_ZONE
+			or num == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_SEARCH_RANGE then
+			return num
+		end
+		local token = string.upper(s)
+		token = token:gsub("^SKYNETIADSABSTRACTRADARELEMENT%.", "")
+		if token == "GO_LIVE_WHEN_IN_KILL_ZONE" then
+			return SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_KILL_ZONE
+		elseif token == "GO_LIVE_WHEN_IN_SEARCH_RANGE" then
+			return SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_SEARCH_RANGE
+		end
+	end
+	return nil
+end
+
+function SkynetIADSAbstractRadarElement.normalizeAutonomousBehaviour(val)
+	if val == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI
+		or val == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK then
+		return val
+	end
+	if type(val) == "string" then
+		local s = val:match("^%s*(.-)%s*$") or ""
+		local num = tonumber(s)
+		if num == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI
+			or num == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK then
+			return num
+		end
+		local token = string.upper(s)
+		token = token:gsub("^SKYNETIADSABSTRACTRADARELEMENT%.", "")
+		if token == "AUTONOMOUS_STATE_DCS_AI" then
+			return SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI
+		elseif token == "AUTONOMOUS_STATE_DARK" then
+			return SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK
+		end
+	end
+	return nil
+end
+
 function SkynetIADSAbstractRadarElement:create(dcsElementWithRadar, iads)
 	local instance = self:superClass():create(dcsElementWithRadar, iads)
 	setmetatable(instance, self)
@@ -38,6 +119,8 @@ function SkynetIADSAbstractRadarElement:create(dcsElementWithRadar, iads)
 	instance.parentRadars = {}
 	instance.childRadars = {}
 	instance.missilesInFlight = {}
+	instance.missileHoldUntil = {}
+	instance.activeRadarMidcourseHoldSeconds = SkynetIADSAbstractRadarElement.ACTIVE_RADAR_MIDCOURSE_HOLD_SECONDS
 	instance.pointDefences = {}
 	instance.harmDecoys = {}
 	instance.autonomousBehaviour = SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DCS_AI
@@ -62,24 +145,305 @@ function SkynetIADSAbstractRadarElement:create(dcsElementWithRadar, iads)
 	instance.dataBaseSupportedTypesCanFireOnMarch = false
 	instance.armCapacityPerLauncher = 1
 	instance.shellsPerEngagement = SkynetIADSAbstractRadarElement.SHELLS_PER_ENGAGEMENT
+	instance.useLegacyAIOnOffForStationaryHARM = nil
+	instance.roeDeferredByExternalJam = false
+	instance.elementCategory = nil
 	-- 5 seconds seems to be a good value for the sam site to find the target with its organic radar
 	instance.noCacheActiveForSecondsAfterGoLive = 5
+	instance:getElementCategory()
 	return instance
 end
 
---TODO: this method could be updated to only return Radar weapons fired, this way a SAM firing an IR weapon could go dark faster in the goDark() method
+function SkynetIADSAbstractRadarElement:getElementCategory()
+	if self.elementCategory ~= nil then
+		return self.elementCategory
+	end
+	local dcsRep = self:getDCSRepresentation()
+	if dcsRep == nil or (dcsRep.isExist and not dcsRep:isExist()) then
+		return "GROUND"
+	end
+	local shipGroupCat = (Group and Group.Category and Group.Category.SHIP) or 3
+	local airGroupCat = (Group and Group.Category and Group.Category.AIRPLANE) or 0
+	local heloGroupCat = (Group and Group.Category and Group.Category.HELICOPTER) or 1
+	local groundGroupCat = (Group and Group.Category and Group.Category.GROUND) or 2
+
+	local shipUnitCat = (Unit and Unit.Category and Unit.Category.SHIP) or 3
+	local airUnitCat = (Unit and Unit.Category and Unit.Category.AIRPLANE) or 0
+	local heloUnitCat = (Unit and Unit.Category and Unit.Category.HELICOPTER) or 1
+
+	if getmetatable(dcsRep) == Group then
+		if dcsRep.getCategory then
+			local ok, gCat = pcall(function() return dcsRep:getCategory() end)
+			if ok and gCat ~= nil then
+				if gCat == shipGroupCat then
+					self.elementCategory = "SHIP"
+					return self.elementCategory
+				elseif gCat == airGroupCat or gCat == heloGroupCat then
+					self.elementCategory = "AIR"
+					return self.elementCategory
+				elseif gCat == groundGroupCat then
+					self.elementCategory = "GROUND"
+					return self.elementCategory
+				end
+			end
+		end
+		if dcsRep.getUnits then
+			local units = dcsRep:getUnits()
+			if units and units[1] and units[1].getDesc then
+				local ok, desc = pcall(function() return units[1]:getDesc() end)
+				local uCat = ok and desc and desc.category or nil
+				if uCat == shipUnitCat then
+					self.elementCategory = "SHIP"
+					return self.elementCategory
+				elseif uCat == airUnitCat or uCat == heloUnitCat then
+					self.elementCategory = "AIR"
+					return self.elementCategory
+				end
+			end
+		end
+		self.elementCategory = "GROUND"
+		return self.elementCategory
+	end
+
+	if dcsRep.getDesc then
+		local ok, desc = pcall(function() return dcsRep:getDesc() end)
+		local uCat = ok and desc and desc.category or nil
+		if uCat == shipUnitCat then
+			self.elementCategory = "SHIP"
+			return self.elementCategory
+		elseif uCat == airUnitCat or uCat == heloUnitCat then
+			self.elementCategory = "AIR"
+			return self.elementCategory
+		end
+	end
+	self.elementCategory = "GROUND"
+	return self.elementCategory
+end
+
+function SkynetIADSAbstractRadarElement:isNavalUnit()
+	return self:getElementCategory() == "SHIP"
+end
+
+function SkynetIADSAbstractRadarElement:isAirUnit()
+	return self:getElementCategory() == "AIR"
+end
+
+function SkynetIADSAbstractRadarElement:isGroundUnit()
+	return self:getElementCategory() == "GROUND"
+end
+
+function SkynetIADSAbstractRadarElement:isRelocating()
+	return false
+end
+
+function SkynetIADSAbstractRadarElement:isAutonomousDark()
+	return self:getAutonomousState() == true
+		and self:getAutonomousBehaviour() == SkynetIADSAbstractRadarElement.AUTONOMOUS_STATE_DARK
+end
+
+function SkynetIADSAbstractRadarElement:getGroupController()
+	if self:isDestroyed() then
+		return nil
+	end
+	local dcsRep = self:getDCSRepresentation()
+	if dcsRep == nil or not dcsRep:isExist() then
+		return nil
+	end
+	if getmetatable(dcsRep) == Group then
+		return dcsRep:getController()
+	end
+	if dcsRep.getGroup then
+		local ok, grp = pcall(function() return dcsRep:getGroup() end)
+		if ok and grp and grp.isExist and grp:isExist() and grp.getController then
+			return grp:getController()
+		end
+	end
+	return dcsRep:getController()
+end
+
+function SkynetIADSAbstractRadarElement:disableNativeEvasionOfARM()
+	if not self:isGroundUnit() or self:isDestroyed() then
+		return self
+	end
+	local cont = self:getGroupController()
+	if cont then
+		cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_EVASION_OF_ARM, false)
+	end
+	return self
+end
+
+function SkynetIADSAbstractRadarElement:setUseLegacyAIOnOffForStationaryHARM(state)
+	if state == nil then
+		self.useLegacyAIOnOffForStationaryHARM = nil
+		return self
+	end
+	local normalized = SkynetIADSAbstractRadarElement.normalizeBoolean(state)
+	if normalized ~= nil then
+		self.useLegacyAIOnOffForStationaryHARM = normalized
+	end
+	return self
+end
+
+function SkynetIADSAbstractRadarElement:getUseLegacyAIOnOffForStationaryHARM()
+	if self.useLegacyAIOnOffForStationaryHARM ~= nil then
+		return self.useLegacyAIOnOffForStationaryHARM
+	end
+	if self.iads and self.iads.getUseLegacyAIOnOffForStationaryHARM then
+		return self.iads:getUseLegacyAIOnOffForStationaryHARM() == true
+	end
+	return false
+end
+
+function SkynetIADSAbstractRadarElement:shouldUseLegacyAIOnOffForStationaryHARM()
+	if not self:isGroundUnit() then
+		return false
+	end
+	if self.getActMobile and self:getActMobile() == true then
+		return false
+	end
+	return self:getUseLegacyAIOnOffForStationaryHARM() == true
+end
+
+function SkynetIADSAbstractRadarElement:setActiveRadarMidcourseHoldSeconds(seconds)
+	if type(seconds) == "number" and seconds >= 0 then
+		self.activeRadarMidcourseHoldSeconds = seconds
+	end
+	return self
+end
+
+function SkynetIADSAbstractRadarElement:getActiveRadarMidcourseHoldSeconds()
+	return self.activeRadarMidcourseHoldSeconds or SkynetIADSAbstractRadarElement.ACTIVE_RADAR_MIDCOURSE_HOLD_SECONDS
+end
+
+function SkynetIADSAbstractRadarElement:isJammedByExternalEW()
+	local tbl = _G and _G.JammedLaunchers
+	if type(tbl) ~= "table" then
+		return false
+	end
+	local groupName = self:getGroupName()
+	if not groupName or groupName == "" then
+		return false
+	end
+	local entry = tbl[groupName]
+	if type(entry) == "table" and type(entry.untilT) == "number" then
+		return entry.untilT > timer.getTime()
+	end
+	return false
+end
+
+function SkynetIADSAbstractRadarElement:syncExternalJammerROE()
+	if self:isDestroyed() or self.aiState ~= true then
+		return
+	end
+	if self:isJammedByExternalEW() then
+		self.roeDeferredByExternalJam = true
+		return
+	end
+	if self.roeDeferredByExternalJam == true and not self:isRelocating() then
+		if self:isNavalUnit() then
+			local cont = self:getGroupController()
+			if cont then
+				cont:setOption(SkynetIADSAbstractRadarElement.NAVAL_OPT_ROE, SkynetIADSAbstractRadarElement.NAVAL_VAL_ROE_OPEN_FIRE)
+			end
+		elseif self:isGroundUnit() then
+			local cont = self:getController()
+			if cont then
+				cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ROE, SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_OPEN_FIRE)
+			end
+		end
+		self.roeDeferredByExternalJam = false
+	end
+end
+
+function SkynetIADSAbstractRadarElement:syncDarkGroupState()
+	_G.SkynetDarkGroups = _G.SkynetDarkGroups or {}
+	local groupName = self:getGroupName()
+	if not groupName or groupName == "" then
+		return
+	end
+	if self.iads and self.iads.isElementRegisteredInDarkGroupTracker and self.iads:isElementRegisteredInDarkGroupTracker(self, groupName) then
+		self.iads:updateDarkGroupState(groupName)
+		return
+	end
+	if self:isDestroyed() or self:isNavalUnit() then
+		_G.SkynetDarkGroups[groupName] = nil
+	elseif self:isActive() and self:hasWorkingPowerSource() then
+		_G.SkynetDarkGroups[groupName] = nil
+	else
+		_G.SkynetDarkGroups[groupName] = true
+	end
+end
+
+function SkynetIADSAbstractRadarElement:findMatchingLauncher(initiator)
+	if initiator == nil then
+		return nil
+	end
+	local initName = nil
+	if initiator.getName then
+		local ok, n = pcall(function() return initiator:getName() end)
+		if ok then
+			initName = n
+		end
+	end
+	for i = 1, #self.launchers do
+		local launcher = self.launchers[i]
+		local rep = launcher:getDCSRepresentation()
+		if rep == initiator or (initName ~= nil and launcher:getName() == initName) then
+			return launcher
+		end
+	end
+	return nil
+end
+
+-- Guidance-aware shoot-and-blink:
+--   IR-guided SAMs -> release radar hold immediately
+--   Active-radar SAMs -> hold briefly for midcourse datalink support, then allow blink dark
+--   SARH / TVM / command / unknown -> hold radar live until missile termination
 function SkynetIADSAbstractRadarElement:weaponFired(event)
 	if event.id == world.event.S_EVENT_SHOT then
 		local weapon = event.weapon
 		local launcherFired = event.initiator
 		if weapon and launcherFired then
-			for i = 1, #self.launchers do
-				local launcher = self.launchers[i]
-				if launcher:getDCSRepresentation() == launcherFired then
+			local launcher = self:findMatchingLauncher(launcherFired)
+			if launcher then
+				if launcher.invalidateAmmoCache then
+					launcher:invalidateAmmoCache()
+				end
+				local guidance = nil
+				if weapon.getDesc then
+					local ok, desc = pcall(function() return weapon:getDesc() end)
+					if ok and desc then
+						guidance = desc.guidance
+					end
+				end
+				if Weapon and Weapon.GuidanceType and Weapon.GuidanceType.IR ~= nil and guidance == Weapon.GuidanceType.IR then
+					-- IR-guided SAM: no radar illumination required, release immediately
+					return
+				elseif Weapon and Weapon.GuidanceType and Weapon.GuidanceType.RADAR_ACTIVE ~= nil and guidance == Weapon.GuidanceType.RADAR_ACTIVE then
+					local holdSec = self:getActiveRadarMidcourseHoldSeconds()
+					if holdSec > 0 then
+						table.insert(self.missilesInFlight, weapon)
+						self.missileHoldUntil[weapon] = timer.getTime() + holdSec
+					end
+				else
 					table.insert(self.missilesInFlight, weapon)
+					self.missileHoldUntil[weapon] = nil
 				end
 			end
 		end
+	end
+end
+
+function SkynetIADSAbstractRadarElement:onLauncherShootingEnd(event, matchedLauncher)
+	local launcher = matchedLauncher
+	if launcher == nil and event and event.initiator then
+		launcher = self:findMatchingLauncher(event.initiator)
+	end
+	if launcher then
+		if launcher.invalidateAmmoCache then
+			launcher:invalidateAmmoCache()
+		end
+		self:goDarkIfOutOfAmmo()
 	end
 end
 
@@ -99,8 +463,9 @@ function SkynetIADSAbstractRadarElement:cleanUp()
 end
 
 function SkynetIADSAbstractRadarElement:setIsAPointDefence(state)
-	if (state == true or state == false) then
-		self.isAPointDefence = state
+	local normalized = SkynetIADSAbstractRadarElement.normalizeBoolean(state)
+	if normalized ~= nil then
+		self.isAPointDefence = normalized
 	end
 end
 
@@ -190,8 +555,9 @@ end
 
 
 function SkynetIADSAbstractRadarElement:setAutonomousBehaviour(mode)
-	if mode ~= nil then
-		self.autonomousBehaviour = mode
+	local normalized = SkynetIADSAbstractRadarElement.normalizeAutonomousBehaviour(mode)
+	if normalized ~= nil then
+		self.autonomousBehaviour = normalized
 	end
 	return self
 end
@@ -331,25 +697,47 @@ function SkynetIADSAbstractRadarElement:setIgnoreHARMSWhilePointDefencesHaveAmmo
 	return self
 end
 
+function SkynetIADSAbstractRadarElement:pruneMissilesInFlight()
+	local now = (timer and timer.getTime and timer.getTime()) or 0
+	local missilesInFlight = {}
+	local activeSet = {}
+	for i = 1, #self.missilesInFlight do
+		local missile = self.missilesInFlight[i]
+		local holdUntil = self.missileHoldUntil and self.missileHoldUntil[missile] or nil
+		local holdActive = (holdUntil == nil) or (now < holdUntil)
+		if missile and missile:isExist() and holdActive then
+			table.insert(missilesInFlight, missile)
+			activeSet[missile] = true
+		end
+	end
+	self.missilesInFlight = missilesInFlight
+	if self.missileHoldUntil then
+		for m in pairs(self.missileHoldUntil) do
+			if not activeSet[m] then
+				self.missileHoldUntil[m] = nil
+			end
+		end
+	end
+end
+
 function SkynetIADSAbstractRadarElement:hasMissilesInFlight()
+	self:pruneMissilesInFlight()
 	return #self.missilesInFlight > 0
 end
 
 function SkynetIADSAbstractRadarElement:getNumberOfMissilesInFlight()
+	self:pruneMissilesInFlight()
 	return #self.missilesInFlight
 end
 
 -- DCS does not send an event, when a missile is destroyed, so this method needs to be polled so that the missiles in flight are current, polling is done in the HARM Search call: evaluateIfTargetsContainHARMs
 function SkynetIADSAbstractRadarElement:updateMissilesInFlight()
-	local missilesInFlight = {}
-	for i = 1, #self.missilesInFlight do
-		local missile = self.missilesInFlight[i]
-		if missile:isExist() then
-			table.insert(missilesInFlight, missile)
-		end
-	end
-	self.missilesInFlight = missilesInFlight
+	self:pruneMissilesInFlight()
 	self:goDarkIfOutOfAmmo()
+	-- walder#87: once in-flight SARH/command missiles clear on an AUTONOMOUS_STATE_DARK site, go dark immediately
+	if self:isAutonomousDark() and self:isActive() and #self.missilesInFlight == 0 then
+		self:goDark()
+	end
 end
 
 function SkynetIADSAbstractRadarElement:goDarkIfOutOfAmmo()
@@ -363,12 +751,13 @@ function SkynetIADSAbstractRadarElement:getActAsEW()
 end	
 
 function SkynetIADSAbstractRadarElement:setActAsEW(ewState)
-	if ewState == true or ewState == false then
+	local normalized = SkynetIADSAbstractRadarElement.normalizeBoolean(ewState)
+	if normalized ~= nil then
 		local stateChange = false
-		if ewState ~= self.actAsEW then
+		if normalized ~= self.actAsEW then
 			stateChange = true
 		end
-		self.actAsEW = ewState
+		self.actAsEW = normalized
 		if stateChange and not self:getIsAPointDefence() then
 			self:informChildrenOfStateChange()
 		end
@@ -481,15 +870,19 @@ function SkynetIADSAbstractRadarElement:setupElements()
 			self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
 			local natoName = dataType['name']['NATO']
 			self:buildNatoName(natoName)
+			if self.iads and self.iads.registerElementLaunchers then
+				self.iads:registerElementLaunchers(self)
+			end
 			break
 		end	
 	end
 end
 
 function SkynetIADSAbstractRadarElement:setCanEngageHARM(canEngage)
-	if canEngage == true or canEngage == false then
-		self.canEngageHARM = canEngage
-		if ( canEngage == true and self:getCanEngageAirWeapons() == false ) then
+	local normalized = SkynetIADSAbstractRadarElement.normalizeBoolean(canEngage)
+	if normalized ~= nil then
+		self.canEngageHARM = normalized
+		if ( normalized == true and self:getCanEngageAirWeapons() == false ) then
 			self:setCanEngageAirWeapons(true)
 		end
 	end
@@ -501,16 +894,24 @@ function SkynetIADSAbstractRadarElement:getCanEngageHARM()
 end
 
 function SkynetIADSAbstractRadarElement:setCanEngageAirWeapons(engageAirWeapons)
+	local normalized = SkynetIADSAbstractRadarElement.normalizeBoolean(engageAirWeapons)
+	if normalized == nil then
+		return self
+	end
 	if self:isDestroyed() == false then
-		local controller = self:getDCSRepresentation():getController()
-		if ( engageAirWeapons == true ) then
-			controller:setOption(AI.Option.Ground.id.ENGAGE_AIR_WEAPONS, true)
+		local controller = self:isGroundUnit() and self:getController() or nil
+		if ( normalized == true ) then
+			if controller then
+				controller:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ENGAGE_AIR_WEAPONS, true)
+			end
 			--its important that we set var to true here, to prevent recursion in setCanEngageHARM
 			self.engageAirWeapons = true
 			--we set the original value we got when loading info about the SAM site
 			self:setCanEngageHARM(self.dataBaseSupportedTypesCanEngageHARM)
 		else
-			controller:setOption(AI.Option.Ground.id.ENGAGE_AIR_WEAPONS, false)
+			if controller then
+				controller:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ENGAGE_AIR_WEAPONS, false)
+			end
 			self:setCanEngageHARM(false)
 			self.engageAirWeapons = false
 		end
@@ -612,10 +1013,9 @@ function SkynetIADSAbstractRadarElement:getGoLiveRangeInPercent()
 end
 
 function SkynetIADSAbstractRadarElement:setEngagementZone(engagementZone)
-	if engagementZone == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_KILL_ZONE then
-		self.goLiveRange = engagementZone
-	elseif engagementZone == SkynetIADSAbstractRadarElement.GO_LIVE_WHEN_IN_SEARCH_RANGE then
-		self.goLiveRange = engagementZone
+	local normalized = SkynetIADSAbstractRadarElement.normalizeEngagementZone(engagementZone)
+	if normalized ~= nil then
+		self.goLiveRange = normalized
 	end
 	return self
 end
@@ -717,18 +1117,47 @@ function SkynetIADSAbstractRadarElement:hasActiveIncomingMunitions()
 end
 
 function SkynetIADSAbstractRadarElement:goLive()
-	if ( self.aiState == false and self:hasWorkingPowerSource() and self.harmSilenceID == nil) 
+	if self.aiState == true then
+		self:syncExternalJammerROE()
+		return
+	end
+	if ( self.aiState == false and self:hasWorkingPowerSource() and self.harmSilenceID == nil and not self:isAutonomousDark() )
 	and (self:hasRemainingAmmo() == true  )
 	then
 		if self:isDestroyed() == false then
-			local  cont = self:getController()
-			cont:setOnOff(true)
-			cont:setOption(AI.Option.Ground.id.ALARM_STATE, AI.Option.Ground.val.ALARM_STATE.RED)	
-			cont:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
-			self:getDCSRepresentation():enableEmission(true)
+			if self:isNavalUnit() then
+				local cont = self:getGroupController()
+				if cont then
+					if not self:isJammedByExternalEW() then
+						cont:setOption(SkynetIADSAbstractRadarElement.NAVAL_OPT_ROE, SkynetIADSAbstractRadarElement.NAVAL_VAL_ROE_OPEN_FIRE)
+						self.roeDeferredByExternalJam = false
+					else
+						self.roeDeferredByExternalJam = true
+					end
+				end
+			elseif self:isAirUnit() then
+				if self:getDCSRepresentation().enableEmission then
+					self:getDCSRepresentation():enableEmission(true)
+				end
+			else
+				local cont = self:getController()
+				if cont then
+					cont:setOnOff(true)
+					self:disableNativeEvasionOfARM()
+					cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ALARM_STATE, SkynetIADSAbstractRadarElement.GROUND_VAL_ALARM_RED)
+					if not self:isJammedByExternalEW() then
+						cont:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ROE, SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_OPEN_FIRE)
+						self.roeDeferredByExternalJam = false
+					else
+						self.roeDeferredByExternalJam = true
+					end
+				end
+				self:getDCSRepresentation():enableEmission(true)
+			end
 			self.goLiveTime = timer.getTime()
 			self.aiState = true
 		end
+		self:syncDarkGroupState()
 		-- Do not put point defences back to sleep while munitions are actively closing on the site
 		if not self:hasActiveIncomingMunitions() then
 			self:pointDefencesStopActingAsEW()
@@ -798,11 +1227,26 @@ function SkynetIADSAbstractRadarElement:areAllTrackedHARMsCoveredByOtherActiveRa
 end
 
 function SkynetIADSAbstractRadarElement:goDark()
-	if (self:hasWorkingPowerSource() == false) or ( self.aiState == true ) 
-	and (self.harmSilenceID ~= nil or ( self.harmSilenceID == nil and #self:getDetectedTargets() == 0 and self:hasMissilesInFlight() == false) or ( self.harmSilenceID == nil and #self:getDetectedTargets() > 0 and self:hasMissilesInFlight() == false and self:hasRemainingAmmo() == false ) )	
-	then
-		if self:isDestroyed() == false then
-			self:getDCSRepresentation():enableEmission(false)
+	local hasPower = self:hasWorkingPowerSource()
+	local canGoDark = false
+	if hasPower == false then
+		-- Unpowered radar cannot emit: go dark immediately regardless of contacts or missiles in flight
+		canGoDark = true
+	elseif self.aiState == true then
+		if self.harmSilenceID ~= nil then
+			canGoDark = true
+		elseif self:isAutonomousDark() and self:hasMissilesInFlight() == false then
+			-- walder#87: live site losing C2 under AUTONOMOUS_STATE_DARK shuts down once in-flight missiles clear
+			canGoDark = true
+		elseif self:hasMissilesInFlight() == false and (#self:getDetectedTargets() == 0 or self:hasRemainingAmmo() == false) then
+			canGoDark = true
+		end
+	end
+	if canGoDark then
+		if self:isDestroyed() == false and not self:isNavalUnit() then
+			if self:getDCSRepresentation().enableEmission then
+				self:getDCSRepresentation():enableEmission(false)
+			end
 		end
 		-- point defence will only go live if the Radar Emitting site it is protecting goes dark due to defending against a HARM
 		if (self.harmSilenceID ~= nil) then
@@ -811,15 +1255,23 @@ function SkynetIADSAbstractRadarElement:goDark()
 			else
 				self:pointDefencesGoLiveForTrackedMunitions()
 			end
-			if self:isDestroyed() == false then
-				--if site goes dark due to HARM we turn off AI, this is due to a bug in DCS multiplayer where the harm will find its way to the radar emitter if just setEmissions is set to false
+			if self:isDestroyed() == false and self:isGroundUnit() then
 				local controller = self:getController()
-				controller:setOnOff(false)
+				if controller then
+					if self:shouldUseLegacyAIOnOffForStationaryHARM() then
+						-- Optional legacy opt-in strictly for stationary sites if a future DCS MP patch regresses enableEmission(false)
+						controller:setOnOff(false)
+					else
+						-- DCS 2.9: enableEmission(false) + ALARM_STATE.GREEN lets ActMobile SAMs drive away instead of freezing in place
+						controller:setOption(SkynetIADSAbstractRadarElement.GROUND_OPT_ALARM_STATE, SkynetIADSAbstractRadarElement.GROUND_VAL_ALARM_GREEN)
+					end
+				end
 			end
 		end
 		self.aiState = false
 		self:stopScanningForHARMs()
 		self.cachedTargets = {}
+		self:syncDarkGroupState()
 		if self.iads:getDebugSettings().samWentDark then
 			self.iads:printOutputToLog("GOING DARK: "..self:getDescription())
 		end
@@ -1005,30 +1457,52 @@ function SkynetIADSAbstractRadarElement:hasWorkingSearchRadars()
 end
 
 function SkynetIADSAbstractRadarElement:jam(successProbability)
-		if self:isDestroyed() == false then
-			local controller = self:getController()
-			local probability = math.random(1, 100)
+	if self:isDestroyed() == false then
+		local controller = self:isNavalUnit() and self:getGroupController() or self:getController()
+		if not controller then
+			return
+		end
+		local roeId, roeHold, roeOpen
+		if self:isNavalUnit() then
+			roeId = SkynetIADSAbstractRadarElement.NAVAL_OPT_ROE
+			roeHold = SkynetIADSAbstractRadarElement.NAVAL_VAL_ROE_WEAPON_HOLD
+			roeOpen = SkynetIADSAbstractRadarElement.NAVAL_VAL_ROE_OPEN_FIRE
+		elseif self:isGroundUnit() then
+			roeId = SkynetIADSAbstractRadarElement.GROUND_OPT_ROE
+			roeHold = SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_WEAPON_HOLD
+			roeOpen = SkynetIADSAbstractRadarElement.GROUND_VAL_ROE_OPEN_FIRE
+		else
+			return
+		end
+		local probability = math.random(1, 100)
+		if self.iads:getDebugSettings().jammerProbability then
+			self.iads:printOutputToLog("JAMMER: "..self:getDescription()..": Probability: "..successProbability)
+		end
+		if successProbability > probability then
+			controller:setOption(roeId, roeHold)
 			if self.iads:getDebugSettings().jammerProbability then
-				self.iads:printOutputToLog("JAMMER: "..self:getDescription()..": Probability: "..successProbability)
+				self.iads:printOutputToLog("JAMMER: "..self:getDescription()..": jammed, setting to weapon hold")
 			end
-			if successProbability > probability then
-				controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_HOLD)
+		else
+			if not self:isJammedByExternalEW() then
+				controller:setOption(roeId, roeOpen)
+				self.roeDeferredByExternalJam = false
 				if self.iads:getDebugSettings().jammerProbability then
-					self.iads:printOutputToLog("JAMMER: "..self:getDescription()..": jammed, setting to weapon hold")
+					self.iads:printOutputToLog("JAMMER: "..self:getDescription()..": jammed, setting to open fire")
 				end
 			else
-				controller:setOption(AI.Option.Air.id.ROE, AI.Option.Air.val.ROE.WEAPON_FREE)
-				if self.iads:getDebugSettings().jammerProbability then
-					self.iads:printOutputToLog("JAMMER: "..self:getDescription()..": jammed, setting to weapon free")
-				end
+				self.roeDeferredByExternalJam = true
 			end
-			self.lastJammerUpdate = timer:getTime()
 		end
+		self.lastJammerUpdate = timer:getTime()
+	end
 end
 
 function SkynetIADSAbstractRadarElement:scanForHarms()
 	self:stopScanningForHARMs()
-	self.harmScanID = mist.scheduleFunction(SkynetIADSAbstractRadarElement.evaluateIfTargetsContainHARMs, {self}, 1, 2)
+	local interval = SkynetIADSAbstractRadarElement.HARM_SCAN_INTERVAL_SECONDS
+	local startTime = (self.iads and self.iads.getNextHarmScanStartTime and self.iads:getNextHarmScanStartTime(interval)) or (timer.getTime() + 1)
+	self.harmScanID = mist.scheduleFunction(SkynetIADSAbstractRadarElement.evaluateIfTargetsContainHARMs, {self}, startTime, interval)
 end
 
 function SkynetIADSAbstractRadarElement:isScanningForHARMs()
@@ -1045,6 +1519,9 @@ function SkynetIADSAbstractRadarElement:stopScanningForHARMs()
 end
 
 function SkynetIADSAbstractRadarElement:goSilentToEvadeHARM(timeToImpact)
+	if not self:isGroundUnit() then
+		return
+	end
 	mist.removeFunction(self.harmSilenceID)
 	self.harmSilenceID = nil
 	self.harmShutdownTime = 0
@@ -1171,6 +1648,9 @@ function SkynetIADSAbstractRadarElement:getHARMLookaheadNM(speedKT)
 end
 
 function SkynetIADSAbstractRadarElement:informOfHARM(harmContact)
+	if not self:isGroundUnit() then
+		return
+	end
 	local radars = self:getReferenceUnits()
 	local speedKT = harmContact:getGroundSpeedInKnots(0)
 	local lookaheadNM = self:getHARMLookaheadNM(speedKT)
@@ -1300,6 +1780,9 @@ function SkynetIADSAbstractRadarElement.evaluateIfTargetsContainHARMs(self)
 		self:jam(0)
 		self.lastJammerUpdate = 0
 	end
+
+	-- Restore OPEN_FIRE cleanly once an external SOMON EW jammer lease expires
+	self:syncExternalJammerROE()
 	
 	--we use the regular interval of this method to update to other states: 
 	self:updateMissilesInFlight()	

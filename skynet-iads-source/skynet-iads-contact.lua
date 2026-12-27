@@ -24,7 +24,38 @@ function SkynetIADSContact:create(dcsRadarTarget, abstractRadarElementDetected)
 	instance.speed = 0
 	instance.harmState = SkynetIADSContact.HARM_UNKNOWN
 	instance.simpleAltitudeProfile = {}
+	instance._tickCacheActive = false
+	instance._tickDesc = nil
+	instance._tickCategory = nil
+	instance._tickHeading = nil
+	instance._tickExist = nil
 	return instance
+end
+
+function SkynetIADSContact:beginTickCache()
+	self._tickCacheActive = true
+	self._tickDesc = nil
+	self._tickCategory = nil
+	self._tickHeading = nil
+	self._tickExist = nil
+end
+
+function SkynetIADSContact:endTickCache()
+	self._tickCacheActive = false
+	self._tickDesc = nil
+	self._tickCategory = nil
+	self._tickHeading = nil
+	self._tickExist = nil
+end
+
+function SkynetIADSContact:isExist()
+	if self._tickCacheActive then
+		if self._tickExist == nil then
+			self._tickExist = SkynetIADSAbstractDCSObjectWrapper.isExist(self)
+		end
+		return self._tickExist
+	end
+	return SkynetIADSAbstractDCSObjectWrapper.isExist(self)
 end
 
 function SkynetIADSContact:setHARMState(state)
@@ -44,11 +75,25 @@ function SkynetIADSContact:isHARMStateUnknown()
 end
 
 function SkynetIADSContact:getMagneticHeading()
-	if ( self:isExist() ) then
-		return mist.utils.round(mist.utils.toDegree(mist.getHeading(self:getDCSRepresentation())))
-	else
-		return -1
+	if self._tickCacheActive and self._tickHeading ~= nil then
+		return self._tickHeading
 	end
+	local heading = -1
+	if self:isExist() then
+		if self._tickCacheActive and self.position and self.position.x then
+			local hRad = math.atan2(self.position.x.z, self.position.x.x)
+			if hRad < 0 then
+				hRad = hRad + 2 * math.pi
+			end
+			heading = mist.utils.round(mist.utils.toDegree(hRad))
+		else
+			heading = mist.utils.round(mist.utils.toDegree(mist.getHeading(self:getDCSRepresentation())))
+		end
+	end
+	if self._tickCacheActive then
+		self._tickHeading = heading
+	end
+	return heading
 end
 
 function SkynetIADSContact:getAbstractRadarElementsDetected()
@@ -68,11 +113,21 @@ function SkynetIADSContact:isDistanceKnown()
 end
 
 function SkynetIADSContact:getObjectCategory()
+	if self._tickCacheActive and self._tickCategory ~= nil then
+		if self._tickCategory == false then
+			return nil
+		end
+		return self._tickCategory
+	end
+	local cat = nil
 	local dcsObject = self:getDCSRepresentation()
 	if dcsObject ~= nil and self:isExist() and dcsObject.getCategory then
-		return dcsObject:getCategory()
+		cat = dcsObject:getCategory()
 	end
-	return nil
+	if self._tickCacheActive then
+		self._tickCategory = (cat ~= nil) and cat or false
+	end
+	return cat
 end
 
 function SkynetIADSContact:isWeapon()
@@ -122,7 +177,7 @@ function SkynetIADSContact:getTypeName()
 		return SkynetIADSContact.HARM
 	end
 	if self:getDCSRepresentation() ~= nil then
-		local category = self:getDCSRepresentation():getCategory()
+		local category = self:getObjectCategory()
 		if category == Object.Category.UNIT then
 			return self.typeName
 		end
@@ -143,18 +198,26 @@ end
 
 function SkynetIADSContact:getHeightInFeetMSL()
 	if self:isExist() then
-		return mist.utils.round(mist.utils.metersToFeet(self:getDCSRepresentation():getPosition().p.y), 0)
-	else
-		return 0
+		local pos = (self._tickCacheActive and self.position) or self:getDCSRepresentation():getPosition()
+		if pos and pos.p then
+			return mist.utils.round(mist.utils.metersToFeet(pos.p.y), 0)
+		end
 	end
+	return 0
 end
 
 function SkynetIADSContact:getDesc()
-	if self:isExist() then
-		return self:getDCSRepresentation():getDesc()
-	else
-		return {}
+	if self._tickCacheActive and self._tickDesc ~= nil then
+		return self._tickDesc
 	end
+	local desc = {}
+	if self:isExist() then
+		desc = self:getDCSRepresentation():getDesc() or {}
+	end
+	if self._tickCacheActive then
+		self._tickDesc = desc
+	end
+	return desc
 end
 
 function SkynetIADSContact:getNumberOfTimesHitByRadar()
@@ -166,18 +229,21 @@ function SkynetIADSContact:refresh()
 		local timeDelta = (timer.getAbsTime() - self.lastTimeSeen)
 		if timeDelta > 0 then
 			self.numOfTimesRefreshed = self.numOfTimesRefreshed + 1
-			local distance = mist.utils.metersToNM(mist.utils.get2DDist(self.position.p, self:getDCSRepresentation():getPosition().p))
+			local newPos = self:getDCSRepresentation():getPosition()
+			local distance = mist.utils.metersToNM(mist.utils.get2DDist(self.position.p, newPos.p))
 			local hours = timeDelta / 3600
 			self.speed = (distance / hours)
-			self:updateSimpleAltitudeProfile()
-			self.position = self:getDCSRepresentation():getPosition()
-		end 
+			self:updateSimpleAltitudeProfile(newPos.p.y)
+			self.position = newPos
+		end
 	end
 	self.lastTimeSeen = timer.getAbsTime()
 end
 
-function SkynetIADSContact:updateSimpleAltitudeProfile()
-	local currentAltitude = self:getDCSRepresentation():getPosition().p.y
+function SkynetIADSContact:updateSimpleAltitudeProfile(currentAltitude)
+	if currentAltitude == nil then
+		currentAltitude = self:getDCSRepresentation():getPosition().p.y
+	end
 	
 	local previousPath = ""
 	if #self.simpleAltitudeProfile > 0 then

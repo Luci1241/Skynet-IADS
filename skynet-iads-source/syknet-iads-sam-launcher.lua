@@ -3,13 +3,38 @@ do
 SkynetIADSSAMLauncher = {}
 SkynetIADSSAMLauncher = inheritsFrom(SkynetIADSSAMSearchRadar)
 
+-- Reconcile cached ammo against DCS C++ getAmmo() every 30s to catch warehouse rearming
+-- without hammering unit:getAmmo() twice every 2s during HARM scans.
+SkynetIADSSAMLauncher.AMMO_RECONCILE_INTERVAL_SECONDS = 30
+
 function SkynetIADSSAMLauncher:create(unit)
 	local instance = self:superClass():create(unit)
 	setmetatable(instance, self)
 	self.__index = self
 	instance.maximumFiringAltitude = 0
 	instance.shellRange = 0
+	instance.ammoCacheDirty = true
+	instance.lastAmmoRefreshTime = nil
 	return instance
+end
+
+function SkynetIADSSAMLauncher:invalidateAmmoCache()
+	self.ammoCacheDirty = true
+end
+
+function SkynetIADSSAMLauncher:refreshAmmoIfNeeded(force)
+	local now = (timer and timer.getTime and timer.getTime()) or 0
+	if not self:isExist() then
+		self.remainingNumberOfMissiles = 0
+		self.remainingNumberOfShells = 0
+		self.ammoCacheDirty = false
+		self.lastAmmoRefreshTime = now
+		return
+	end
+	local interval = SkynetIADSSAMLauncher.AMMO_RECONCILE_INTERVAL_SECONDS
+	if force == true or self.ammoCacheDirty == true or self.lastAmmoRefreshTime == nil or (now - self.lastAmmoRefreshTime) >= interval then
+		self:setupRangeData()
+	end
 end
 
 function SkynetIADSSAMLauncher:setShellRange(range)
@@ -81,6 +106,8 @@ function SkynetIADSSAMLauncher:setupRangeData()
 			self.maximumRange = self.fallbackRange
 		end
 	end
+	self.ammoCacheDirty = false
+	self.lastAmmoRefreshTime = (timer and timer.getTime and timer.getTime()) or 0
 end
 
 function SkynetIADSSAMLauncher:getInitialNumberOfShells()
@@ -88,7 +115,7 @@ function SkynetIADSSAMLauncher:getInitialNumberOfShells()
 end
 
 function SkynetIADSSAMLauncher:getRemainingNumberOfShells()
-	self:setupRangeData()
+	self:refreshAmmoIfNeeded(false)
 	return self.remainingNumberOfShells
 end
 
@@ -97,7 +124,7 @@ function SkynetIADSSAMLauncher:getInitialNumberOfMissiles()
 end
 
 function SkynetIADSSAMLauncher:getRemainingNumberOfMissiles()
-	self:setupRangeData()
+	self:refreshAmmoIfNeeded(false)
 	return self.remainingNumberOfMissiles
 end
 

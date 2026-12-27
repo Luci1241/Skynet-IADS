@@ -35,6 +35,10 @@ end
 
 --an Early Warning Radar has simplified check to determine if its autonomous or not
 function SkynetIADSEWRadar:setToCorrectAutonomousState()
+	if self:hasWorkingPowerSource() == false then
+		self:goDark()
+		return
+	end
 	if self:hasActiveConnectionNode() and self:hasWorkingPowerSource() and self.iads:isCommandCenterUsable() then
 		self:resetAutonomousState()
 		self:goLive()

@@ -715,8 +715,9 @@ function TestWP8AModernization:testCRAMShellAmmoAndARMCapacity()
 	lu.assertEquals(pat:pointDefencesHaveEnoughLaunchers(3), false)
 	lu.assertEquals(pat:shallIgnoreHARMShutdown(), false)
 
-	-- Deplete Phalanx shells -> 0 engagements -> parent cannot rely on PD even for 1 HARM
+	-- Deplete Phalanx shells (fires S_EVENT_SHOOTING_END for C-RAM gun burst) -> 0 engagements -> parent cannot rely on PD even for 1 HARM
 	phalanxUnit._ammo = nil
+	DCSMock.dispatchEvent({ id = world.event.S_EVENT_SHOOTING_END, initiator = phalanxUnit })
 	pat.objectsIdentifiedAsHarms = { h1 }
 	lu.assertEquals(pat:pointDefencesHaveRemainingAmmo(1), false)
 	lu.assertEquals(pat:shallIgnoreHARMShutdown(), false)
